@@ -2,6 +2,7 @@
 name: test-writer
 description: Bir story'nin testlerini, uygulama kodu yazılmadan önce spec'teki Kontroller tablosundan ve plandan yazar. Plan onaylandıktan sonra, döngü başlamadan önce kullan.
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: sonnet
 maxTurns: 40
 ---
 

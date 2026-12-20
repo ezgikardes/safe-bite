@@ -2,6 +2,7 @@
 name: implementer
 description: Onaylı bir plandan sınırları belli tek bir görevi yapar, örneğin bir kurulum görevi veya döngüde kalan bir test grubu. Uygulama kodundaki her değişiklik için kullan.
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: sonnet
 maxTurns: 40
 ---
 

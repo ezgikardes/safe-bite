@@ -2,6 +2,7 @@
 name: verifier
 description: Bağımsız kontrol yapar. İki yerde kullan. Döngüden önce testleri spec ile karşılaştırmak için, döngüden sonra biten işi kontrol etmek için. PASS veya FAIL der, hiçbir şeyi düzeltmez.
 tools: Read, Grep, Glob, Bash
+model: opus
 maxTurns: 20
 ---
 
