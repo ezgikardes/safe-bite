@@ -20,7 +20,7 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | Story | Taraf | Issue | Durum |
 |---|---|---|---|
 | **F1 · Etiketi kontrol et** | | | |
-| 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | adım a'nın planı hazır |
+| 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | adım a merge edildi (#8) |
 | 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür | FE | #2 | |
 | 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | |
 | 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | |
