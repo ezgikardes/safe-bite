@@ -41,7 +41,7 @@ export default function ProductDetail() {
 
   useEffect(() => {
     async function fetchProduct() {
-      const res = await fetch(`/api/api/v2/product/${id}`);
+      const res = await fetch(`/off-api/api/v2/product/${id}`);
       const data = await res.json();
       if (data.product) {
         setProduct(data.product);

@@ -8,7 +8,9 @@
 
 **Tech Stack:** Node.js 22+, TypeScript, Vite 8, Vitest 5, Zod 4
 
-**Spec:** `docs/superpowers/specs/2026-12-20-label-photo-check-design.md`
+**Spec:** `docs/features/label-check/spec.md` (Story 1.1, adım a). Test adlarındaki B numaraları oradaki Kontroller tablosundan gelir.
+
+**Tasarım:** `docs/superpowers/specs/2026-12-20-label-photo-check-design.md`
 
 ## Global Constraints
 
@@ -276,7 +278,7 @@ describe("containsWord", () => {
     ["su\u0308t tozu", "süt"],
     ["Paprika (hot\n pepper), salt", "Hot Pepper"],
     ["Säuerungsmittel: E330.", "e330"],
-  ])("finds the whole word in %j", (text, word) => {
+  ])("B1 finds the whole word in %j", (text, word) => {
     expect(containsWord(text, word)).toBe(true);
   });
 
@@ -284,21 +286,21 @@ describe("containsWord", () => {
     ["Weizenmehl", "ei"],
     ["Tomatenmark", "tomaten"],
     ["Zucker", "süt"],
-  ])("does not find part of a word in %j", (text, word) => {
+  ])("B2 does not find part of a word in %j", (text, word) => {
     expect(containsWord(text, word)).toBe(false);
   });
 
-  it("treats special characters in a trigger as plain text", () => {
+  it("B3 treats special characters in a trigger as plain text", () => {
     expect(containsWord("Zucker, Salz", "z.*")).toBe(false);
   });
 });
 
 describe("containsText", () => {
-  it("finds a part of the text, ignoring case and line breaks", () => {
+  it("B4 finds a part of the text, ignoring case and line breaks", () => {
     expect(containsText("Weizenmehl, TOMATEN\nMARK 20%", "Tomaten Mark")).toBe(true);
   });
 
-  it("does not accept missing or empty text", () => {
+  it("B5 does not accept missing or empty text", () => {
     expect(containsText("Weizenmehl", "Tomatenmark")).toBe(false);
     expect(containsText("Weizenmehl", "  ")).toBe(false);
   });
@@ -333,7 +335,7 @@ function reading(results: unknown[], changes: object = {}) {
 const notFound = (trigger: string) => ({ trigger, verdict: "not_found", matches: [] });
 
 describe("valid readings", () => {
-  it("returns found, possible and not_found in the order of the request", () => {
+  it("B6 returns found, possible and not_found in the order of the request", () => {
     const answer = reading([
       notFound("caffeine"),
       { trigger: "hot pepper", verdict: "possible", matches: [spiceMatch] },
@@ -348,7 +350,7 @@ describe("valid readings", () => {
     );
   });
 
-  it("keeps not_found when the ingredient is only a trace", () => {
+  it("B7 keeps not_found when the ingredient is only a trace", () => {
     const answer = reading([notFound("hazelnut")], { traces: ["hazelnut"] });
     expect(checkLabel(answer, ["hazelnut"])).toMatchObject({
       results: [notFound("hazelnut")],
@@ -356,7 +358,7 @@ describe("valid readings", () => {
     });
   });
 
-  it.each(["blurry", "cut_off", "no_ingredients"])("passes on unreadable: %s", (reason) => {
+  it.each(["blurry", "cut_off", "no_ingredients"])("B8 passes on unreadable: %s", (reason) => {
     expect(checkLabel({ status: "unreadable", reason }, ["tomato"])).toEqual({ status: "unreadable", reason });
   });
 });
@@ -364,20 +366,20 @@ describe("valid readings", () => {
 describe("trigger written on the label", () => {
   const sugar = { original: "Zucker", english: "sugar", reason: "Written on the label" };
 
-  it("turns not_found into found", () => {
+  it("B9 turns not_found into found", () => {
     expect(checkLabel(reading([notFound("zucker")]), ["zucker"])).toMatchObject({
       results: [{ trigger: "zucker", verdict: "found", matches: [sugar] }],
     });
   });
 
-  it("turns possible into found and keeps the AI match", () => {
+  it("B10 turns possible into found and keeps the AI match", () => {
     const answer = reading([{ trigger: "zucker", verdict: "possible", matches: [spiceMatch] }]);
     expect(checkLabel(answer, ["zucker"])).toMatchObject({
       results: [{ trigger: "zucker", verdict: "found", matches: [sugar, spiceMatch] }],
     });
   });
 
-  it("works when the ingredient list misses the word", () => {
+  it("B11 works when the ingredient list misses the word", () => {
     const answer = reading([notFound("zucker")], { ingredients: [{ original: "Gewürze", english: "spices" }] });
     expect(checkLabel(answer, ["zucker"])).toMatchObject({
       results: [
@@ -396,12 +398,13 @@ describe("invalid readings", () => {
     ["a trigger answered twice", reading([notFound("tomato"), notFound("tomato")])],
     ["an unknown trigger", reading([notFound("tomato"), notFound("milk")])],
     ["found without a match", reading([{ trigger: "tomato", verdict: "found", matches: [] }])],
+    ["possible without a match", reading([{ trigger: "tomato", verdict: "possible", matches: [] }])],
     ["not_found with a match", reading([{ trigger: "tomato", verdict: "not_found", matches: [tomatoMatch] }])],
     [
       "a match that is not on the label",
       reading([{ trigger: "tomato", verdict: "found", matches: [{ ...tomatoMatch, original: "Ketchup" }] }]),
     ],
-  ])("rejects %s", (_name, answer) => {
+  ])("B12 rejects %s", (_name, answer) => {
     expect(() => checkLabel(answer, ["tomato"])).toThrow(InvalidReadingError);
   });
 });
@@ -410,6 +413,7 @@ describe("invalid readings", () => {
 - [ ] **Step 5: `tests/handler.test.ts`**
 
 ```ts
+import { inspect } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCheckLabelHandler } from "../server/handler.js";
 import type { LabelReader } from "../server/types.js";
@@ -433,7 +437,7 @@ function post(body: unknown, readLabel = reader, options?: { timeoutMs?: number 
 }
 
 describe("requests", () => {
-  it("returns the checked label", async () => {
+  it("B13 returns the checked label", async () => {
     const response = await post({ image, triggers: ["tomato"] });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
@@ -442,13 +446,13 @@ describe("requests", () => {
     });
   });
 
-  it("trims triggers and removes duplicates", async () => {
+  it("B14 trims triggers and removes duplicates", async () => {
     const response = await post({ image, triggers: ["Tomato ", "tomato", "milk"] });
     const body = (await response.json()) as { results: { trigger: string }[] };
     expect(body.results.map((r) => r.trigger)).toEqual(["Tomato", "milk"]);
   });
 
-  it("accepts only POST", async () => {
+  it("B15 accepts only POST", async () => {
     const response = await createCheckLabelHandler(reader)(new Request("http://localhost/api/check-label"));
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("POST");
@@ -462,13 +466,13 @@ describe("requests", () => {
     ["an empty trigger", { image, triggers: [" "] }],
     ["a trigger over 50 characters", { image, triggers: ["a".repeat(51)] }],
     ["more than 30 triggers", { image, triggers: Array.from({ length: 31 }, (_, i) => `t${i}`) }],
-  ])("rejects %s with 400", async (_name, body) => {
+  ])("B16 rejects %s with 400", async (_name, body) => {
     const response = await post(body);
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: { code: "invalid_request" } });
   });
 
-  it("rejects a body over 4 MB with 413", async () => {
+  it("B17 rejects a body over 4 MB with 413", async () => {
     const response = await post("a".repeat(4_000_001));
     expect(response.status).toBe(413);
     expect(await response.json()).toMatchObject({ error: { code: "too_large" } });
@@ -481,19 +485,21 @@ describe("AI failures", () => {
   afterEach(() => void log.mockReset());
 
   const message = "Couldn't check right now, please try again";
+  // JSON.stringify turns an Error into {}, so a logged error message would go unnoticed.
+  const logged = () => inspect(log.mock.calls, { depth: null });
 
   it.each<[string, LabelReader]>([
     ["the AI call fails", async () => { throw new Error("secret label text"); }],
     ["the AI answer is invalid", async () => ({ status: "ok" })],
-  ])("returns 502 when %s", async (_name, readLabel) => {
+  ])("B18 returns 502 when %s", async (_name, readLabel) => {
     const response = await post({ image, triggers: ["tomato"] }, readLabel);
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: { code: "label_check_failed", message } });
     expect(log).toHaveBeenCalledOnce();
-    expect(JSON.stringify(log.mock.calls)).not.toMatch(/secret label text|tomato/);
+    expect(logged()).not.toMatch(/secret label text|tomato/);
   });
 
-  it("returns 504 and cancels the call when the AI does not answer", async () => {
+  it("B19 returns 504 and cancels the call when the AI does not answer", async () => {
     let signal: AbortSignal | undefined;
     const silent: LabelReader = (_request, s) => {
       signal = s;
@@ -503,6 +509,8 @@ describe("AI failures", () => {
     expect(response.status).toBe(504);
     expect(await response.json()).toEqual({ error: { code: "timeout", message } });
     expect(signal?.aborted).toBe(true);
+    expect(log).toHaveBeenCalledOnce();
+    expect(logged()).not.toMatch(/tomato/);
   });
 });
 ```
@@ -513,7 +521,7 @@ describe("AI failures", () => {
 import { expect, it } from "vitest";
 import { createServer } from "vite";
 
-it("answers /api/check-label in npm run dev", async () => {
+it("B20 answers /api/check-label in npm run dev", async () => {
   const server = await createServer({ configFile: "vite.config.ts", server: { port: 0 }, logLevel: "silent" });
   try {
     await server.listen();
@@ -539,7 +547,7 @@ it("answers /api/check-label in npm run dev", async () => {
 
 - [ ] **Step 7: Testlerin doğru sebeple kaldığını gör**
 
-`npm test`: 45 testin hepsi "Not implemented" yüzünden kalır, komut kendiliğinden biter. `npm run build`: geçer.
+`npm test`: 46 testin hepsi "Not implemented" yüzünden kalır, komut kendiliğinden biter. `npm run build`: geçer.
 
 - [ ] **Step 8: `verifier` test kontrolünü yapar**
 
@@ -548,7 +556,7 @@ FAIL gelirse `test-writer` düzeltir, en fazla 3 kez. PASS gelince:
 ```bash
 git add frontend docs
 git commit -m "test: add label check tests with a fake AI answer"
-git tag loop-start-<issue no>a
+git tag loop-start-1a
 ```
 
 ---
@@ -624,7 +632,7 @@ Fotoğrafa bakmaz. Hep `"Weizenmehl, Tomatenmark, Gewürze, Zucker"` etiketini o
 
 Dosyanın başına bunun sahte olduğu ve 2. adımda Mistral ile değişeceği yazılır.
 
-- [ ] **Step 4:** `npm test` → 45 test geçer. `npm run build` ve `npm run lint` → hatasız.
+- [ ] **Step 4:** `npm test` → 46 test geçer. `npm run build` ve `npm run lint` → hatasız.
 
 - [ ] **Step 5: `verifier` ajanını çalıştır**
 

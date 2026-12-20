@@ -82,7 +82,7 @@ src/
 
 Two Vite dev proxy rules (in `vite.config.ts`) handle CORS — the frontend never calls these domains directly:
 
-- `/api/*` → `https://world.openfoodfacts.org` (product lookups by barcode)
+- `/off-api/*` → `https://world.openfoodfacts.org` (product lookups by barcode)
 - `/search-api/*` → `https://search.openfoodfacts.org` (full-text search)
 
 Product data is provided by [Open Food Facts](https://world.openfoodfacts.org), a free and collaborative food product database.
