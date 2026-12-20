@@ -398,6 +398,7 @@ describe("invalid readings", () => {
     ["a trigger answered twice", reading([notFound("tomato"), notFound("tomato")])],
     ["an unknown trigger", reading([notFound("tomato"), notFound("milk")])],
     ["found without a match", reading([{ trigger: "tomato", verdict: "found", matches: [] }])],
+    ["possible without a match", reading([{ trigger: "tomato", verdict: "possible", matches: [] }])],
     ["not_found with a match", reading([{ trigger: "tomato", verdict: "not_found", matches: [tomatoMatch] }])],
     [
       "a match that is not on the label",
@@ -412,6 +413,7 @@ describe("invalid readings", () => {
 - [ ] **Step 5: `tests/handler.test.ts`**
 
 ```ts
+import { inspect } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCheckLabelHandler } from "../server/handler.js";
 import type { LabelReader } from "../server/types.js";
@@ -483,6 +485,8 @@ describe("AI failures", () => {
   afterEach(() => void log.mockReset());
 
   const message = "Couldn't check right now, please try again";
+  // JSON.stringify turns an Error into {}, so a logged error message would go unnoticed.
+  const logged = () => inspect(log.mock.calls, { depth: null });
 
   it.each<[string, LabelReader]>([
     ["the AI call fails", async () => { throw new Error("secret label text"); }],
@@ -492,7 +496,7 @@ describe("AI failures", () => {
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: { code: "label_check_failed", message } });
     expect(log).toHaveBeenCalledOnce();
-    expect(JSON.stringify(log.mock.calls)).not.toMatch(/secret label text|tomato/);
+    expect(logged()).not.toMatch(/secret label text|tomato/);
   });
 
   it("B19 returns 504 and cancels the call when the AI does not answer", async () => {
@@ -505,6 +509,8 @@ describe("AI failures", () => {
     expect(response.status).toBe(504);
     expect(await response.json()).toEqual({ error: { code: "timeout", message } });
     expect(signal?.aborted).toBe(true);
+    expect(log).toHaveBeenCalledOnce();
+    expect(logged()).not.toMatch(/tomato/);
   });
 });
 ```
@@ -541,7 +547,7 @@ it("B20 answers /api/check-label in npm run dev", async () => {
 
 - [ ] **Step 7: Testlerin doğru sebeple kaldığını gör**
 
-`npm test`: 45 testin hepsi "Not implemented" yüzünden kalır, komut kendiliğinden biter. `npm run build`: geçer.
+`npm test`: 46 testin hepsi "Not implemented" yüzünden kalır, komut kendiliğinden biter. `npm run build`: geçer.
 
 - [ ] **Step 8: `verifier` test kontrolünü yapar**
 
@@ -626,7 +632,7 @@ Fotoğrafa bakmaz. Hep `"Weizenmehl, Tomatenmark, Gewürze, Zucker"` etiketini o
 
 Dosyanın başına bunun sahte olduğu ve 2. adımda Mistral ile değişeceği yazılır.
 
-- [ ] **Step 4:** `npm test` → 45 test geçer. `npm run build` ve `npm run lint` → hatasız.
+- [ ] **Step 4:** `npm test` → 46 test geçer. `npm run build` ve `npm run lint` → hatasız.
 
 - [ ] **Step 5: `verifier` ajanını çalıştır**
 

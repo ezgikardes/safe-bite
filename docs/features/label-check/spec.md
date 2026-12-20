@@ -103,7 +103,7 @@ Kullanıcının bu durumlarda ne gördüğü adım c'de eklenir.
 ## Kontroller
 
 Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (`it.each`) örnek sayısı yazar. Toplam 20 satır,
-45 örnek.
+46 örnek.
 
 **Backend, `frontend/tests/text.test.ts`** (gerçek metin karşılaştırma, sahte bir şey yok):
 
@@ -125,7 +125,7 @@ Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (
 | B9 | Trigger etikette yazıyor, yapay zekâ `not_found` der | `zucker` sorulur | `found`, eşleşme `Zucker` / `sugar` / `Written on the label` |
 | B10 | Trigger etikette yazıyor, yapay zekâ `possible` der | `zucker` sorulur | `found`. Önce `Zucker` eşleşmesi, ardından yapay zekânın eşleşmesi gelir |
 | B11 | Trigger metinde var, içindekiler listesinde yok | `zucker` sorulur | `found`, eşleşmede trigger'ın kendisi yazar |
-| B12 | Yapay zekâ cevabı geçersiz (9 örnek) | Düz yazı, boş içindekiler listesi, boş metin, eksik trigger, iki kez cevaplanmış trigger, sorulmamış trigger, eşleşmesiz `found`, eşleşmeli `not_found`, etikette olmayan eşleşme verilir | Hepsi `InvalidReadingError` ile reddedilir |
+| B12 | Yapay zekâ cevabı geçersiz (10 örnek) | Düz yazı, boş içindekiler listesi, boş metin, eksik trigger, iki kez cevaplanmış trigger, sorulmamış trigger, eşleşmesiz `found`, eşleşmesiz `possible`, eşleşmeli `not_found`, etikette olmayan eşleşme verilir | Hepsi `InvalidReadingError` ile reddedilir |
 
 **Backend, `frontend/tests/handler.test.ts`** (gerçek istek işleme ve denetim, sahte yapay zekâ):
 
@@ -137,7 +137,7 @@ Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (
 | B16 | Geçersiz istek (7 örnek) | Bozuk JSON, fotoğraf yok, JPEG olmayan dosya, trigger yok, boş trigger, 51 karakterlik trigger, 31 trigger gönderilir | Hepsi `400`, `invalid_request` |
 | B17 | Çok büyük istek | 4.000.001 baytlık gövde gönderilir | `413`, `too_large` |
 | B18 | Yapay zekâ hata verir veya geçersiz cevap döner (2 örnek) | Geçerli istek gönderilir | `502`, `label_check_failed` ve mesajı. Bir kez log yazılır, içinde trigger ve hata metni yok |
-| B19 | Yapay zekâ hiç cevap vermez | Süre sınırı 20 ms yapılıp istek gönderilir | `504`, `timeout` ve mesajı. Yapay zekâ çağrısı iptal edilir |
+| B19 | Yapay zekâ hiç cevap vermez | Süre sınırı 20 ms yapılıp istek gönderilir | `504`, `timeout` ve mesajı. Yapay zekâ çağrısı iptal edilir. Bir kez log yazılır, içinde trigger yok |
 
 **Backend, `frontend/tests/devApi.test.ts`** (gerçek Vite sunucusu ve HTTP isteği, sahte okuyucu):
 
