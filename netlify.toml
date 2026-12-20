@@ -4,7 +4,7 @@
   publish = "dist"
 
 [[redirects]]
-  from = "/api/*"
+  from = "/off-api/*"
   to = "https://world.openfoodfacts.org/:splat"
   status = 200
   force = true

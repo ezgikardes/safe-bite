@@ -26,8 +26,11 @@ Bir özellik üzerinde çalışmadan önce `docs/workflow.md`'yi, güncel story'
 ## Klasörler
 
 ```
-frontend/   React + TypeScript + Vite uygulaması (npm komutları burada çalışır)
-docs/       mvp, çalışma yöntemi, spec'ler ve planlar
+frontend/          React + TypeScript + Vite uygulaması (npm komutları burada çalışır)
+frontend/api/      Vercel fonksiyonu (giriş noktası)
+frontend/server/   fonksiyonun asıl mantığı
+frontend/tests/    testler
+docs/              mvp, çalışma yöntemi, spec'ler ve planlar
 ```
 
 ## Komutlar
@@ -38,6 +41,7 @@ docs/       mvp, çalışma yöntemi, spec'ler ve planlar
 npm run dev       # yerel sunucu (http://localhost:5173)
 npm run build     # tip kontrolü + canlı build
 npm run lint      # ESLint
+npm test          # testler (bir kez çalışır)
 npm run preview   # canlı build'i yerelde göster
 ```
 
@@ -64,8 +68,13 @@ Adresler `frontend/src/App.tsx` içinde tanımlıdır:
 
 Frontend bu adresleri doğrudan çağırmaz, `vite.config.ts` içindeki yönlendirmeleri kullanır:
 
-- `/api/*` → `https://world.openfoodfacts.org`: barkodla ürün bilgisi
+- `/off-api/*` → `https://world.openfoodfacts.org`: barkodla ürün bilgisi
 - `/search-api/*` → `https://search.openfoodfacts.org`: ürün arama
+
+### Etiket kontrolü
+
+`POST /api/check-label`, etiket fotoğrafını ve trigger'ları alan yeni endpoint'tir. Canlıda Vercel fonksiyonu
+olarak, `npm run dev` içinde `frontend/viteDevApi.ts` eklentisiyle çalışır.
 
 ### Önemli paketler
 
