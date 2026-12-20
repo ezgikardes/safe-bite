@@ -47,11 +47,13 @@ Kullanıcı iki yerde devreye girer: başta spec'i onaylar, sonda dener ve merge
 8. **Son kontrol:** `verifier` çalışır. FAIL gelirse sorunlar bir sonraki turun girdisidir. PASS gelince commit edilir.
 9. **Pull request:** Feature branch push edilir ve `backend-v2`'ye pull request açılır. Metninde ne yapıldığı,
    `verifier` sonucu, tur sayısı, **kendi başına verilen kararlar** ve denenecek L satırları yazar.
+   Adımlı story'de her adımın (a, b, c) sonunda ayrı bir pull request açılır.
 
 **Kullanıcıyla birlikte**
 
 10. **Elle deneme ve merge:** Kullanıcı L satırlarını dener. → **Kullanıcı merge'e karar verir**
-    Sonra kriterler işaretlenir, issue kapatılır ve `docs/mvp.md` tablosu güncellenir.
+    Sonra karşılanan kriterler işaretlenir ve `docs/mvp.md` tablosu güncellenir. Issue, story'nin son adımı merge
+    edilince kapatılır.
 
 Onaylı spec'ten önce test, `verifier`'dan geçmiş testlerden önce uygulama kodu yazılmaz.
 
