@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { checkLabel, InvalidReadingError } from "../server/checkLabel.js";
+
+const tomatoMatch = { original: "Tomatenmark", english: "tomato paste", reason: "Made from tomatoes" };
+const spiceMatch = { original: "Gewürze", english: "spices", reason: "Spices are not specified" };
+
+function reading(results: unknown[], changes: object = {}) {
+  return {
+    status: "ok",
+    ingredientsText: "Weizenmehl, Tomatenmark, Gewürze, Zucker",
+    ingredients: [
+      { original: "Weizenmehl", english: "wheat flour" },
+      { original: "Tomatenmark", english: "tomato paste" },
+      { original: "Gewürze", english: "spices" },
+      { original: "Zucker", english: "sugar" },
+    ],
+    results,
+    traces: [],
+    ...changes,
+  };
+}
+
+const notFound = (trigger: string) => ({ trigger, verdict: "not_found", matches: [] });
+
+describe("valid readings", () => {
+  it("B6 returns found, possible and not_found in the order of the request", () => {
+    const answer = reading([
+      notFound("caffeine"),
+      { trigger: "hot pepper", verdict: "possible", matches: [spiceMatch] },
+      { trigger: "tomato", verdict: "found", matches: [tomatoMatch] },
+    ]);
+    expect(checkLabel(answer, ["tomato", "hot pepper", "caffeine"])).toEqual(
+      reading([
+        { trigger: "tomato", verdict: "found", matches: [tomatoMatch] },
+        { trigger: "hot pepper", verdict: "possible", matches: [spiceMatch] },
+        notFound("caffeine"),
+      ]),
+    );
+  });
+
+  it("B7 keeps not_found when the ingredient is only a trace", () => {
+    const answer = reading([notFound("hazelnut")], { traces: ["hazelnut"] });
+    expect(checkLabel(answer, ["hazelnut"])).toMatchObject({
+      results: [notFound("hazelnut")],
+      traces: ["hazelnut"],
+    });
+  });
+
+  it.each(["blurry", "cut_off", "no_ingredients"])("B8 passes on unreadable: %s", (reason) => {
+    expect(checkLabel({ status: "unreadable", reason }, ["tomato"])).toEqual({ status: "unreadable", reason });
+  });
+});
+
+describe("trigger written on the label", () => {
+  const sugar = { original: "Zucker", english: "sugar", reason: "Written on the label" };
+
+  it("B9 turns not_found into found", () => {
+    expect(checkLabel(reading([notFound("zucker")]), ["zucker"])).toMatchObject({
+      results: [{ trigger: "zucker", verdict: "found", matches: [sugar] }],
+    });
+  });
+
+  it("B10 turns possible into found and keeps the AI match", () => {
+    const answer = reading([{ trigger: "zucker", verdict: "possible", matches: [spiceMatch] }]);
+    expect(checkLabel(answer, ["zucker"])).toMatchObject({
+      results: [{ trigger: "zucker", verdict: "found", matches: [sugar, spiceMatch] }],
+    });
+  });
+
+  it("B11 works when the ingredient list misses the word", () => {
+    const answer = reading([notFound("zucker")], { ingredients: [{ original: "Gewürze", english: "spices" }] });
+    expect(checkLabel(answer, ["zucker"])).toMatchObject({
+      results: [
+        { verdict: "found", matches: [{ original: "zucker", english: "zucker", reason: "Written on the label" }] },
+      ],
+    });
+  });
+});
+
+describe("invalid readings", () => {
+  it.each([
+    ["not an object", "sorry, I cannot read this"],
+    ["empty ingredients", reading([notFound("tomato")], { ingredients: [] })],
+    ["empty text", reading([notFound("tomato")], { ingredientsText: " " })],
+    ["a missing trigger", reading([])],
+    ["a trigger answered twice", reading([notFound("tomato"), notFound("tomato")])],
+    ["an unknown trigger", reading([notFound("tomato"), notFound("milk")])],
+    ["found without a match", reading([{ trigger: "tomato", verdict: "found", matches: [] }])],
+    ["possible without a match", reading([{ trigger: "tomato", verdict: "possible", matches: [] }])],
+    ["not_found with a match", reading([{ trigger: "tomato", verdict: "not_found", matches: [tomatoMatch] }])],
+    [
+      "a match that is not on the label",
+      reading([{ trigger: "tomato", verdict: "found", matches: [{ ...tomatoMatch, original: "Ketchup" }] }]),
+    ],
+  ])("B12 rejects %s", (_name, answer) => {
+    expect(() => checkLabel(answer, ["tomato"])).toThrow(InvalidReadingError);
+  });
+});

@@ -1,4 +1,4 @@
-export default {
-  fetch: async (): Promise<Response> =>
-    Response.json({ error: { code: "not_implemented", message: "Not implemented yet" } }, { status: 501 }),
-};
+import { readFakeLabel } from "../server/fakeLabelReader.js";
+import { createCheckLabelHandler } from "../server/handler.js";
+
+export default { fetch: createCheckLabelHandler(readFakeLabel) };
