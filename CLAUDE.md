@@ -1,58 +1,73 @@
-# CLAUDE.md
+# Çalışma notları
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Claude Code bu depoda çalışırken bu dosyayı okur.
 
-## Repo layout (monorepo)
+## Nasıl çalışıyoruz
+
+Sub-agent olarak başlatıldıysan bu bölümü atla, yalnızca kendi görevini yap.
+
+Bir özellik üzerinde çalışmadan önce `docs/workflow.md`'yi, güncel story'ler için `docs/mvp.md`'yi oku.
+
+- Kullanıcıyla main agent konuşur. Planlar, görev dağıtır ve sonucu anlatır. Uygulama kodunu kendisi yazmaz.
+- Projenin kendi agent'ları kullanılır: `test-writer`, `implementer`, `verifier`. Superpowers'ın genel uygulama
+  skill'leri kullanılmaz.
+- Story, kullanıcının görebildiği tek bir sonuçtur. Teknik iş, story'nin içinde bir adımdır.
+- Kullanıcı spec'i onayladıktan sonra pull request'e kadar sorulmadan ilerlenir. Durma nedenleri ve yetkiler
+  `docs/workflow.md` içindedir. Bu, "commit'ten önce sor" alışkanlığının yerine geçer.
+- Sıra: issue, branch, spec, plan, testler, kod. Her issue için `backend-v2` üzerinden bir feature branch
+  açılır. Doğrudan `main` üzerinde çalışma alışkanlığının yerine geçer.
+
+## Dil
+
+- **Türkçe:** bütün dokümanlar, spec'ler, planlar, agent dosyaları, GitHub issue'ları ve pull request'ler.
+  Teknik terimler İngilizce kalır (context, trigger, endpoint, deploy). İngilizce kopya tutulmaz.
+- **İngilizce:** kod, dosya ve test adları, commit mesajları ve uygulamanın arayüzü.
+
+## Klasörler
 
 ```
-frontend/   React + TypeScript + Vite app (run npm here)
-backend/    Spring Boot 3 (Java 17) REST API (run ./mvnw here)
-docs/       specs & plans
+frontend/   React + TypeScript + Vite uygulaması (npm komutları burada çalışır)
+docs/       mvp, çalışma yöntemi, spec'ler ve planlar
 ```
 
-## Commands
+## Komutlar
 
-Frontend (run from `frontend/`):
+`frontend/` içinde:
 
 ```bash
-npm run dev       # Start dev server (http://localhost:5173)
-npm run build     # Type-check + production build
-npm run lint      # Run ESLint
-npm run preview   # Preview production build
+npm run dev       # yerel sunucu (http://localhost:5173)
+npm run build     # tip kontrolü + canlı build
+npm run lint      # ESLint
+npm run preview   # canlı build'i yerelde göster
 ```
 
-Backend (run from `backend/`):
+## Mimari
 
-```bash
-./mvnw test              # Run tests (H2 in-memory)
-./mvnw spring-boot:run   # Start API on http://localhost:8080 (needs local Postgres)
-```
+**safe-bite**, kullanıcının kişisel trigger'larını ürünlerin içindekileriyle karşılaştıran bir React + TypeScript
+uygulamasıdır. Bugün ürün bilgisi Open Food Facts'ten gelir. MVP bunun yerine etiket fotoğrafını okur.
 
-## Architecture
+### Sayfalar
 
-**safe-bite** is a React + TypeScript food safety app that uses the Open Food Facts API to let users search food products, flag safe foods, and track personal trigger ingredients. A Spring Boot backend (`backend/`) provides email/password + JWT auth.
+Bütün sayfalar `Layout` (`frontend/src/components/Layout.tsx`) içinde çizilir: `Sidebar` ve `<Outlet />`.
+Adresler `frontend/src/App.tsx` içinde tanımlıdır:
 
-### Routing & Layout
+| Adres | Sayfa |
+|---|---|
+| `/` | Ana sayfa |
+| `/search` | Ürün arama |
+| `/scan` | Barkod tarama |
+| `/my-favorite-products` | Favori ürünler |
+| `/my-triggers` | Kişisel trigger'lar |
+| `/product/:id` | Ürün detayı |
 
-All routes are wrapped by a single `Layout` component (`frontend/src/components/Layout.tsx`) which renders `Sidebar` and `<Outlet />`. Routes are defined in `frontend/src/App.tsx`:
+### Open Food Facts
 
-| Path                    | Page                         |
-| ----------------------- | ---------------------------- |
-| `/`                     | Home                         |
-| `/search`               | Search products              |
-| `/my-favorite-products` | Saved favorite products      |
-| `/my-triggers`          | Personal trigger ingredients |
-| `/about`                | About                        |
-| `/product/:id`          | Product detail               |
+Frontend bu adresleri doğrudan çağırmaz, `vite.config.ts` içindeki yönlendirmeleri kullanır:
 
-### API Integration (Open Food Facts)
+- `/api/*` → `https://world.openfoodfacts.org`: barkodla ürün bilgisi
+- `/search-api/*` → `https://search.openfoodfacts.org`: ürün arama
 
-Two Vite dev proxy rules handle CORS — never call these domains directly from the frontend:
+### Önemli paketler
 
-- `/api/*` → `https://world.openfoodfacts.org` — product lookups by barcode/id
-- `/search-api/*` → `https://search.openfoodfacts.org` — full-text product search
-
-### Key Dependencies
-
-- **React Router v7** — client-side routing
-- **Tailwind CSS v4** — via `@tailwindcss/vite` plugin (configured in `frontend/vite.config.ts`, not `postcss.config`)
+- **React Router v7:** sayfa geçişleri
+- **Tailwind CSS v4:** `@tailwindcss/vite` eklentisiyle, ayarı `frontend/vite.config.ts` içinde

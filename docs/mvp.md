@@ -1,0 +1,205 @@
+# MVP: bu üründe benim trigger'ım var mı?
+
+**Kimin için:** reflüsü veya gastriti olan ve eliminasyon diyeti yapan kişiler.
+**Tasarım:** `docs/superpowers/specs/2026-12-20-label-photo-check-design.md`
+
+## Hedef
+
+Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'ının üründe olup olmadığını görür.
+
+## İş nasıl bölünüyor
+
+- **Feature:** uygulamanın kullanıcıya sunduğu bir şey.
+- **Story:** kullanıcının görüp kontrol edebildiği tek bir sonuç. Her story bir GitHub issue'sudur.
+  Önce en basit çalışan yol, sonra açıklamalar ve hatalar gelir.
+- **Adım:** story'nin içindeki iş; BE, FE ve Deploy diye ayrılır. Teknik işler (kurulum, eski kodu silmek, yayın)
+  onlara ilk ihtiyaç duyan story'nin adımıdır, ayrı story olmaz.
+
+## Story'ler
+
+| Story | Taraf | Issue | Durum |
+|---|---|---|---|
+| **F1 · Etiketi kontrol et** | | | |
+| 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | adım a'nın planı hazır |
+| 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür | FE | #2 | |
+| 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | |
+| 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | |
+| 1.5 Trigger'ı olmayan kullanıcıdan önce eklemesi istenir | FE | #5 | |
+| **F2 · Markette kullan** | | | |
+| 2.1 Ziyaretçi ana sayfadan doğrudan etiket kontrolüne geçer | FE | #6 | |
+| 2.2 Kullanıcı markette telefonuyla fotoğraf çeker ve sonucu görür | FE+Deploy | #7 | |
+
+Story'ler bu sırayla yapılır.
+
+---
+
+## 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür
+
+**Neden**
+Birçok ürünün içindekiler bilgisi Open Food Facts'te yok, barkod tarama da güvenilir çalışmıyor. Oysa içindekiler
+ürünün üzerinde yazıyor.
+
+**Kapsam**
+BE:
+- Adım a: sahte yapay zekâ cevabıyla `POST /api/check-label`. Node.js kurulumu ve Open Food Facts yönlendirmesinin
+  `/off-api`'ye taşınması bu adımda. Endpoint, 1.2-1.4'te gösterilecek kuralları da şimdiden kapsar.
+  Plan: `docs/superpowers/plans/2026-12-20-label-check-step1-fake-backend.md`
+- Adım b: gerçek fotoğrafı Mistral ile okumak, yaklaşık 10 gerçek etiketi elle denemek.
+
+FE:
+- Adım c: Scan sayfasında fotoğraf seçilir, her trigger için `Found`, `Possible` veya `Not found` görünür.
+  Barkod tarayıcı ve `html5-qrcode` burada kaldırılır.
+- Başka her cevapta tek ve basit bir mesaj görünür. 1.3 ve 1.4 bu mesajı yararlı hale getirir.
+
+**Kabul kriterleri**
+- [ ] Trigger'ım "tomato" iken "Tomatenmark" yazan bir etiket seçtiğimde `Found` görürüm.
+- [ ] Trigger'ım "süt" iken etikette "Molkenpulver" yazıyorsa `Found` görürüm.
+- [ ] Trigger'ım "hot pepper" iken etikette yalnızca "Gewürze" yazıyorsa `Possible` görürüm.
+- [ ] Trigger'ım etikette birebir yazıyorsa, yapay zekâ ne derse desin `Found` görürüm.
+- [ ] Etiket okunamadığında veya kontrol başarısız olduğunda hiçbir zaman `Not found` görmem.
+- [ ] Yaklaşık 10 gerçek etiketi denediğimde, etikette olan hiçbir trigger `Not found` çıkmaz.
+- [ ] "Not suitable for severe allergies" notunu her zaman görürüm.
+- [ ] API anahtarı yalnızca sunucudadır. Fotoğraf, trigger'lar ve etiket metni loglarda yoktur.
+- [ ] Testler, build ve lint geçer.
+
+**Kapsam dışı**
+Eşleşen kelimeler (1.2), yararlı mesajlar (1.3, 1.4), telefon kamerası ve yayın (2.2).
+
+**Bağımlılıklar**
+Yok.
+
+## 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür
+
+**Neden**
+Tek başına "Found" sözüne güvenmek zor. Kullanıcı cevabı etiketle karşılaştırmak ister.
+
+**Kapsam**
+BE: yok, cevapta bu alanlar zaten var.
+FE: eşleşen kelime ve İngilizce anlamı, okunan metin, küçük bir not olarak eser miktar uyarısı.
+
+**Kabul kriterleri**
+- [ ] `tomato` bulunduğunda yanında "Tomatenmark" ve "tomato paste" görürüm.
+- [ ] Bir trigger `Possible` ise buna neden olan genel kelimeyi görürüm.
+- [ ] Etiketten okunan içindekiler metnini görürüm.
+- [ ] Etikette "Kann Spuren von Haselnüssen enthalten" yazıyorsa bunu not olarak görürüm, fındık bu yüzden
+      `Found` olmaz.
+- [ ] Testler, build ve lint geçer.
+
+**Kapsam dışı**
+Okunan metni elle düzeltmek.
+
+**Bağımlılıklar**
+1.1
+
+## 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir
+
+**Neden**
+"Okunamadı" demek yetmez, kullanıcı neyi farklı yapacağını bilmeli.
+
+**Kapsam**
+BE: yok.
+FE: her neden için ayrı mesaj (bulanık, yarım kalmış, içindekiler görünmüyor) ve başka fotoğraf seçme düğmesi.
+
+**Kabul kriterleri**
+- [ ] Fotoğraf bulanıksa bunu görürüm ve hemen başka bir fotoğraf seçebilirim.
+- [ ] İçindekiler yarım kalmışsa veya görünmüyorsa, mesaj neyin fotoğrafını çekeceğimi söyler.
+- [ ] Hiçbir trigger için sonuç görmem.
+- [ ] Testler, build ve lint geçer.
+
+**Kapsam dışı**
+Fotoğrafı göndermeden önce bulanıklığını ölçmek.
+
+**Bağımlılıklar**
+1.1
+
+## 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener
+
+**Neden**
+Markette internet zayıf olabilir. Kullanıcı bir hatayı "üründe yok" sanmamalı.
+
+**Kapsam**
+BE: yok.
+FE: bekleme durumu, hata mesajı ve aynı fotoğrafla tekrar deneme düğmesi.
+
+**Kabul kriterleri**
+- [ ] Kontrol sürerken sürdüğünü görürüm.
+- [ ] Servis cevap vermezse "Couldn't check right now, please try again" görürüm.
+- [ ] Tekrar denediğimde fotoğrafı yeniden seçmem gerekmez.
+- [ ] Testler, build ve lint geçer.
+
+**Kapsam dışı**
+İnternetsiz kullanım.
+
+**Bağımlılıklar**
+1.1
+
+## 1.5 Trigger'ı olmayan kullanıcıdan önce eklemesi istenir
+
+**Neden**
+Trigger yoksa karşılaştırılacak bir şey de yok.
+
+**Kapsam**
+BE: yok.
+FE: Scan sayfası önce trigger listesine bakar.
+
+**Kabul kriterleri**
+- [ ] Hiç trigger'ım yokken Scan sayfasını açtığımda önce trigger eklemem gerektiğini ve My Triggers linkini görürüm.
+- [ ] Trigger ekleyip geri döndüğümde fotoğraf seçebilirim.
+- [ ] Testler, build ve lint geçer.
+
+**Kapsam dışı**
+Trigger önermek.
+
+**Bağımlılıklar**
+1.1
+
+## 2.1 Ziyaretçi ana sayfadan doğrudan etiket kontrolüne geçer
+
+**Neden**
+Ana sayfa ve menü hâlâ ürün arayan ve favori kaydeden bir uygulamayı anlatıyor.
+
+**Kapsam**
+BE: yok.
+FE: yeni ana sayfa metni ve tek bir ana düğme. Arama, favoriler, ürün detayı, Open Food Facts ve bunlara giden linkler
+burada kaldırılır. README ve CLAUDE.md güncellenir.
+
+**Kabul kriterleri**
+- [ ] Ana sayfayı açtığımda uygulamanın ne yaptığını tek cümlede görürüm.
+- [ ] Ana düğmeye bastığımda etiket kontrolü sayfasına gelirim.
+- [ ] Menüde yalnızca var olan sayfaları görürüm.
+- [ ] Testler, build ve lint geçer.
+
+**Kapsam dışı**
+Yeni logo veya yeni tasarım.
+
+**Bağımlılıklar**
+1.1
+
+## 2.2 Kullanıcı markette telefonuyla fotoğraf çeker ve sonucu görür
+
+**Neden**
+Uygulama ancak alışveriş yapılan yerde işe yarar. Bunun için yayında olmalı ve telefon kamerasıyla çalışmalı.
+
+**Kapsam**
+BE: yok.
+FE: fotoğraf çekme düğmesi telefonun kamerasını açar, sayfa telefon ekranına sığar.
+Deploy: Vercel, ortam değişkeni olarak API anahtarı, IP başına istek sınırı, Mistral'de aylık harcama sınırı. Netlify
+ayarları kaldırılır, `backend-v2` `main`'e merge edilir. Hesapları, anahtarı ve sınırları kullanıcı kendisi girer.
+
+**Kabul kriterleri**
+- [ ] Yayındaki adresi telefonumda açtığımda fotoğraf çekip sonucu görebilirim.
+- [ ] Galeriden de fotoğraf seçebilirim.
+- [ ] Biri çok fazla istek gönderirse istekleri reddedilir ve parasını ben ödemem.
+- [ ] Testler, build ve lint geçer.
+
+**Kapsam dışı**
+Telefona yüklenen uygulama, kişi başı günlük kota.
+
+**Bağımlılıklar**
+1.3, 1.4, 2.1
+
+---
+
+## MVP'de olmayanlar
+
+Üyelik, veritabanı, kişi başı günlük kota, tıbbi tavsiye, trigger önermek.
