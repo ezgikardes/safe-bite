@@ -22,6 +22,12 @@ Adım a'nın kaydı git geçmişinde (`loop-start-1a`).
 
 | Tur | Test grubu | Değişiklik | Sonuç |
 |---|---|---|---|
+| 1 | `tryLabels.test.ts`, `cost` (B29) | `scripts/usage.ts`: `estimateCostCents` yazıldı, 1 milyon token fiyat tablosu, bilinmeyen modelde "unknown" | Grup geçti (4/4). Toplam 51/66, build geçti |
+| 2 | `tryLabels.test.ts`, `call limit` (B30) | `scripts/usage.ts`: `checkCallLimit` yazıldı, önceki çağrı + fotoğraf sayısı 38'i geçerse reddeder ve kalan hakkı (en az 0) döner | Grup geçti (3/3). Toplam 54/66, build geçti |
+| 3 | `mistralLabelReader.test.ts`, `request` (B21-B22) | `server/mistralLabelReader.ts`: Mistral'e tek `fetch` POST'u (başlıklar, model, mesajlar, `json_schema` şeması, `max_tokens`, `signal`); cevap okuma sonraki gruplarda | Grup geçti (2/2). Toplam 57/66, build geçti |
+| 4 | `mistralLabelReader.test.ts`, `valid answer` (B23) | `server/mistralLabelReader.ts`: `choices[0].message.content` JSON olarak parse edilip olduğu gibi döner; `usage` değerleri `onUsage`'e `{ promptTokens, completionTokens }` olarak gider; hata durumları sonraki grupta | Grup geçti (1/1). Toplam 63/66 (kalan 3 test `failures` grubunda), build geçti |
+| 5 | `mistralLabelReader.test.ts`, `failures` (B24-B25) | `server/mistralLabelReader.ts`: `MistralReaderError` eklendi. Anahtar yoksa `fetch` çağrılmadan hata, 2xx dışı durumda yalnızca durum koduyla hata, `finish_reason` `stop` değilse veya içerik JSON değilse kendi mesajıyla hata, iptal sarılmadan geçer | Grup geçti (7/7). Toplam 66/66, build ve lint geçti. Gruplar 6 (B26-B27) ve 7 (B28) de geçtiği için ayrı tur almadı |
+| 6 | testi yok: okuyucu seçimi ve deneme komutu | `api/check-label.ts`: `LABEL_READER=fake` ise sahte, değilse Mistral okuyucusu (ortam değişkenleri istek anında okunur). `scripts/tryLabels.ts`: `main()` yazıldı (anahtar ve çağrı sınırı denetimi, `sips` ile JPEG, handler üzerinden okuma, `usage.csv`). `scripts/usage.ts`: CSV yardımcıları eklendi | Otomatik test yok, L3-L7 ile elle denenecek. Toplam 66/66, build ve lint geçti |
 
 ## Kararlar
 
