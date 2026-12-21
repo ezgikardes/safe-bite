@@ -5,8 +5,7 @@ trigger'ının üründe olup olmadığını görür.
 
 # Story 1.1: Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür
 
-Issue: #1 · Tasarım: `docs/superpowers/specs/2026-12-20-label-photo-check-design.md` ·
-Plan (adım a): `docs/superpowers/plans/2026-12-20-label-check-step1-fake-backend.md`
+Issue: #1 · Tasarım: `docs/features/label-check/design.md`
 
 **Bu bölüm yalnızca adım a'yı kapsar:** sahte yapay zekâ cevabıyla çalışan backend. Ekranda yeni bir şey görünmez.
 Endpoint bir fotoğraf ve trigger listesi alır, yapay zekâ cevabını denetler ve her trigger için bir sonuç döner.
@@ -149,7 +148,7 @@ Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (
 
 | # | Yap | Gör |
 |---|---|---|
-| L1 | Plandaki Task 5, Step 6 `curl` komutunu çalıştır (`domates`, `acı biber`, `kafein`, `Zucker`) | Sırayla `found`, `possible`, `not_found`, `found` |
+| L1 | Endpoint'e `curl` ile dört trigger gönder (`domates`, `acı biber`, `kafein`, `Zucker`) | Sırayla `found`, `possible`, `not_found`, `found` |
 | L2 | Search sayfasında bir ürün ara, sonra bir sonuca tıkla | Sonuçlar ve ürün detayı eskisi gibi gelir |
 
 ## Hâlâ çalışmalı

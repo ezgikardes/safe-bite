@@ -7,7 +7,7 @@ Tek sohbet var. Kullanıcı sadece **main agent** ile konuşur. Main agent işi 
 | Kim | Ne yapar | Ne yapmaz |
 |---|---|---|
 | **Kullanıcı** | Spec'i onaylar, elle dener, merge'e karar verir | |
-| **Main agent** | Issue, plan, branch, commit ve sub-agent'lara görev verme | Uygulama kodu yazmaz |
+| **Main agent** | Issue, spec, branch, commit ve sub-agent'lara görev verme | Uygulama kodu yazmaz |
 | **`test-writer`** | Spec'teki Kontroller tablosundan testleri yazar | Uygulama kodu yazmaz |
 | **`implementer`** | Tek bir görevi veya test grubunu tamamlar | Testlere dokunmaz |
 | **`verifier`** | Önce testleri, sonra kodu bağımsız kontrol eder, PASS veya FAIL der | Hiçbir şeyi düzeltmez |
@@ -20,6 +20,21 @@ değiştirilebilecek dosyalar, beklenen sonuç. Aynı anda sadece bir agent dosy
 
 Story, kullanıcının görebildiği tek bir sonuçtur. Kurulum, eski kodu silmek ve yayın gibi teknik işler ayrı
 story olmaz, ilk ihtiyaç duyan story'nin içinde bir adım olur. Liste `docs/mvp.md` içinde.
+
+## Belgeler nerede
+
+Bir feature'ın bütün belgeleri `docs/features/<feature>/` içinde durur:
+
+| Dosya | Hangi soruya cevap verir | Kim okur | Ne zaman değişir |
+|---|---|---|---|
+| `design.md` | Neden bu yol seçildi, genel kararlar ne? | Kullanıcı ve agent'lar | Genel bir karar değişince |
+| `spec.md` | Ne yapılacak, nasıl davranacak? | **Kullanıcı onaylar**, testler buna göre yazılır | Her story bir bölüm ekler |
+
+Her bilgi tek yerde yazar, diğeri oraya link verir. Superpowers skill'leri de belgeleri buraya yazar,
+`docs/superpowers/` kullanılmaz.
+
+**Ayrı plan yazılmaz.** **Neden:** ayrıntılı plan kodu önceden içerdiği için aynı iş iki kez yapılıyordu. Spec'e de
+uygulama kodu yazılmaz.
 
 ## Bir story'nin adımları
 
@@ -37,9 +52,9 @@ Kullanıcı iki yerde devreye girer: başta spec'i onaylar, sonda dener ve merge
 
 **Sorulmadan**
 
-4. **Plan:** `superpowers:writing-plans` ile yazılır. Döngüde değişebilecek klasörleri ve hangi testin spec'teki hangi
-   kontrolü karşıladığını içerir. Büyük story'de her adımın (a, b, c) kendi planı olur. Uygulama yöntemi sorulmaz,
-   bu dosyadaki yöntem geçerlidir.
+4. **Görevler:** Main agent işi spec'ten görevlere böler: kurulum, testler, sonra test grupları. Ayrı belge yazılmaz.
+   Test gruplarının listesi döngüden önce `progress.md`'ye yazılır.
+   Testlerin çağıracağı dosya ve fonksiyon adlarını `test-writer`'a verdiği görevde yazar.
 5. **Kurulum ve testler:** Kurulumu `implementer`, testleri `test-writer` yapar.
 6. **Test kontrolü:** `verifier` testleri spec ile karşılaştırır. FAIL gelirse `test-writer` düzeltir, en fazla 3 kez.
    PASS gelince commit edilir ve `loop-start-<issue no>` etiketi konur. Adımlı story'de sonuna adım harfi gelir:

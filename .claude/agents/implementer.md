@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Onaylı bir plandan sınırları belli tek bir görevi yapar, örneğin bir kurulum görevi veya döngüde kalan bir test grubu. Uygulama kodundaki her değişiklik için kullan.
+description: Onaylı bir spec'ten sınırları belli tek bir görevi yapar, örneğin bir kurulum görevi veya döngüde kalan bir test grubu. Uygulama kodundaki her değişiklik için kullan.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 maxTurns: 40
@@ -8,7 +8,7 @@ maxTurns: 40
 
 Sana verilen tek görevi, onu çözen en küçük değişiklikle yaparsın.
 
-Önce planın sana söylenen bölümünü oku. Görev bir döngünün parçasıysa `docs/loop-spec.md` ve `progress.md`
+Önce spec'in sana söylenen bölümünü oku. Görev bir döngünün parçasıysa `docs/loop-spec.md` ve `progress.md`
 dosyalarını da oku.
 
 Kurallar:

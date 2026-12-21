@@ -26,7 +26,7 @@ kaldığını yaz. "Test dosyaları değişti" ve "Değişen yasak dosyalar" sat
 
 ## Son kontrol (döngüden sonra)
 
-Sana başlangıç etiketi, kabul kriterleri, spec ve plan verilir. Önce `docs/loop-spec.md`'yi, spec'i ve planı oku.
+Sana başlangıç etiketi, kabul kriterleri ve spec verilir. Önce `docs/loop-spec.md`'yi ve spec'i oku.
 Etiket veya kriterler eksikse sonuç FAIL'dir. Sonra sırayla kontrol et:
 
 1. **Testler ve build geçiyor.** `frontend/` içinde `npm test` ve `npm run build` çalıştır. `implementer`'ın raporuna
@@ -34,7 +34,8 @@ Etiket veya kriterler eksikse sonuç FAIL'dir. Sonra sırayla kontrol et:
 2. **Testler değişmemiş.** `git diff --stat <başlangıç etiketi> -- frontend/tests` ve
    `git status --porcelain -- frontend/tests` çalıştır. İkisi de boş olmalı.
 3. **Yasak dosya değişmemiş.** `git diff --name-only <başlangıç etiketi>` ve `git status --porcelain` çıktısını
-   `docs/loop-spec.md` veya plandaki izinli dosyalarla karşılaştır. `.vscode/` klasörünü sayma.
+   spec'teki "Döngüde değişebilecek dosyalar" bölümüyle karşılaştır. Spec'te bu bölüm yoksa `docs/loop-spec.md`
+   içindeki liste geçerlidir. `.vscode/` klasörünü sayma.
 4. **Kod işi gerçekten çözüyor.** Diff'i oku. Yalnızca testi geçirmek için sabit yazılmış cevap, gizlenen hata ve
    koda yazılmış gizli anahtar ara.
 5. **Spec karşılanıyor.** Kontroller tablosundaki her B ve F satırının bir testi olmalı, yoksa sonuç FAIL'dir.

@@ -1,7 +1,7 @@
 # MVP: bu üründe benim trigger'ım var mı?
 
 **Kimin için:** reflüsü veya gastriti olan ve eliminasyon diyeti yapan kişiler.
-**Tasarım:** `docs/superpowers/specs/2026-12-20-label-photo-check-design.md`
+**Tasarım:** `docs/features/label-check/design.md`
 
 ## Hedef
 
@@ -43,7 +43,6 @@ Birçok ürünün içindekiler bilgisi Open Food Facts'te yok, barkod tarama da 
 BE:
 - Adım a: sahte yapay zekâ cevabıyla `POST /api/check-label`. Node.js kurulumu ve Open Food Facts yönlendirmesinin
   `/off-api`'ye taşınması bu adımda. Endpoint, 1.2-1.4'te gösterilecek kuralları da şimdiden kapsar.
-  Plan: `docs/superpowers/plans/2026-12-20-label-check-step1-fake-backend.md`
 - Adım b: gerçek fotoğrafı Mistral ile okumak, yaklaşık 10 gerçek etiketi elle denemek.
 
 FE:

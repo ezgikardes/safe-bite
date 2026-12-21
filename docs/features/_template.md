@@ -4,12 +4,13 @@ Bu feature'ın story'leri bu spec'i paylaşır, her biri bir bölüm ekler. <Fea
 
 # Story x.x: <kullanıcının gördüğü sonuç, tek cümle>
 
-Issue: #… · Tasarım: `docs/superpowers/specs/…` · Plan: `docs/superpowers/plans/…`
+Issue: #… · Tasarım: `docs/features/<feature>/design.md`
 
 <Kullanıcı ne yapar, ne görür, arkada ne olur: en fazla birkaç cümle.>
 
 > **Şablonu kullanırken:** Bu dosyayı `docs/features/<feature>/spec.md` olarak kopyala, testten ve koddan önce doldur.
 > Tasarım belgesindeki kararları tekrar etme, oraya link ver. Bir bölümü yalnızca gerçekten geçerli değilse sil.
+> Uygulama kodu yazma, ayrı plan belgesi yoktur.
 > Bir kararın nedeni belli değilse "**Neden …:**" diye kısaca yaz. Bu kutuyu da sil.
 
 ## Arayüz
@@ -74,6 +75,15 @@ B: backend, F: frontend, L: elle.
 | # | Yap | Gör |
 |---|---|---|
 | L1 | | |
+
+## Kurulum (döngüden önce, `implementer`)
+
+Paketler, ayar dosyaları ve script'ler. Yoksa bu bölümü sil.
+
+## Döngüde değişebilecek dosyalar
+
+`implementer`'ın döngüde değiştirebileceği dosya ve klasörler. Testler hiçbir zaman buraya girmez.
+`progress.md` her zaman listede olur.
 
 ## Hâlâ çalışmalı
 

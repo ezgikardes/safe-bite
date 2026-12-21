@@ -194,7 +194,7 @@ Yayından önce iki sınır konur, ikisi de kod gerektirmez:
 `docs/loop-spec.md` ve `.claude/agents/verifier.md` Node.js'e göre güncellendi ve bu tasarımla uyumlu.
 Birinci adımda geçerli olan kurallar:
 
-- Testler döngüden önce yazılır, gözden geçirilir ve commit edilir. Başlangıç plandaki başlangıç etiketiyle (örnek: `loop-start-1a`) işaretlenir.
+- Testler döngüden önce yazılır, gözden geçirilir ve commit edilir. Başlangıç bir etiketle (örnek: `loop-start-1a`) işaretlenir.
 - Döngüde sadece `frontend/api/`, `frontend/server/` ve `progress.md` değişir. Yapay zekâ cevabı sahtedir.
 - Bitti demek için `npm test` ve `npm run build` geçmeli, `verifier` da PASS vermeli.
 - Paket kurulumu, ayarlar ve Vite değişikliği bu yüzden döngüden önce yapılır.

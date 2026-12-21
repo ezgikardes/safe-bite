@@ -23,8 +23,12 @@ Gerekirse `git log` ile commit'lere bak, değişen dosyaların tamamını Read i
 
 1. **Spec'e uyum.** Kod, spec'in Değişmezler ve Kapsam dışı bölümlerine aykırı bir şey yapıyor mu? Spec'te olmayan
    bir davranış eklenmiş mi?
-2. **Gizli bilgi.** API anahtarı, etiket metni, fotoğraf veya trigger'lar log'a, hata mesajına ya da cevaba sızıyor mu?
-   Anahtar koda veya `VITE_` ile başlayan bir değişkene yazılmış mı?
+2. **Güvenlik.**
+   - Gizli bilgi: API anahtarı log'a, hata mesajına veya cevaba sızıyor mu? Koda veya `VITE_` ile başlayan bir
+     değişkene yazılmış mı? Etiket metni, fotoğraf veya trigger'lar log'a ya da hata mesajına yazılıyor mu?
+   - Dışarıdan gelen veri: istek ve yapay zekâ cevabı kullanılmadan önce kontrol ediliyor mu? Boyut ve sayı sınırı var mı?
+   - Yapay zekâ talimatı: etiketteki yazı veya bir trigger, talimat gibi davranıp sonucu değiştirebilir mi?
+   - Ekran: dışarıdan gelen metin HTML olarak basılıyor mu (`dangerouslySetInnerHTML`)?
 3. **Gereksiz kod.** Kullanılmayan, tekrar eden veya testi geçirmek dışında işe yaramayan kod var mı?
 4. **Okunabilirlik.** Anlaşılmayan isimler, yanlış veya eskimiş yorumlar var mı?
 
@@ -32,7 +36,7 @@ Zevk meselesi olan biçim tercihlerini yazma.
 
 ## Bulguları nasıl ayırırsın
 
-- **Düzeltilmeli:** spec'e aykırılık, gizli bilgi sızıntısı veya kullanıcıya yanlış sonuç gösterebilecek hata.
+- **Düzeltilmeli:** spec'e aykırılık, güvenlik açığı veya kullanıcıya yanlış sonuç gösterebilecek hata.
 - **Öneri:** geri kalan her şey.
 
 Emin olmadığın bir bulguyu "Düzeltilmeli" yapma, "Öneri" yap ve nedenini yaz.
