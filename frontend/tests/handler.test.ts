@@ -1,6 +1,7 @@
 import { inspect } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCheckLabelHandler } from "../server/handler.js";
+import { createMistralLabelReader } from "../server/mistralLabelReader.js";
 import type { LabelReader } from "../server/types.js";
 
 const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString("base64");
@@ -96,5 +97,67 @@ describe("AI failures", () => {
     expect(signal?.aborted).toBe(true);
     expect(log).toHaveBeenCalledOnce();
     expect(logged()).not.toMatch(/tomato/);
+  });
+});
+
+describe("Mistral reader", () => {
+  const apiKey = "sk-test-key-12345";
+  const log = vi.spyOn(console, "error");
+  beforeEach(() => void log.mockReset().mockImplementation(() => {}));
+  afterEach(() => {
+    log.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  const mistralReading = {
+    status: "ok",
+    ingredientsText: "Tomato, Salt",
+    ingredients: [
+      { original: "Tomato", english: "tomato" },
+      { original: "Salt", english: "salt" },
+    ],
+    results: [
+      { trigger: "tomato", verdict: "possible", matches: [{ original: "Tomato", english: "tomato", reason: "Maybe" }] },
+    ],
+    traces: [],
+  };
+
+  function readWithMistral() {
+    return createCheckLabelHandler(createMistralLabelReader({ apiKey }));
+  }
+
+  function send() {
+    const request = new Request("http://localhost/api/check-label", {
+      method: "POST",
+      body: JSON.stringify({ image, triggers: ["tomato"] }),
+    });
+    return readWithMistral()(request);
+  }
+
+  it("B26 turns a word written on the label into found", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          choices: [{ message: { content: JSON.stringify(mistralReading) }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 10, completion_tokens: 10 },
+        }),
+      ),
+    );
+    const response = await send();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: "ok",
+      results: [{ trigger: "tomato", verdict: "found" }],
+    });
+  });
+
+  it("B27 returns 502 when Mistral fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(`error ${apiKey} tomato`, { status: 500 })));
+    const response = await send();
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({ error: { code: "label_check_failed" } });
+    expect(log).toHaveBeenCalledOnce();
+    expect(inspect(log.mock.calls, { depth: null })).not.toMatch(/sk-test-key-12345|tomato/);
   });
 });
