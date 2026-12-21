@@ -7,7 +7,8 @@ trigger'ının üründe olup olmadığını görür.
 
 Issue: #1 · Tasarım: `docs/features/label-check/design.md`
 
-**Bu bölüm yalnızca adım a'yı kapsar:** sahte yapay zekâ cevabıyla çalışan backend. Ekranda yeni bir şey görünmez.
+**Bu bölüm adım a'yı kapsar:** sahte yapay zekâ cevabıyla çalışan backend. Ekranda yeni bir şey görünmez.
+Adım b, dosyanın sonundaki "Adım b" bölümündedir.
 Endpoint bir fotoğraf ve trigger listesi alır, yapay zekâ cevabını denetler ve her trigger için bir sonuç döner.
 Gerçek okuma (adım b) ve ekran (adım c) başlamadan önce buraya eklenir, kontrol numaraları kaldığı yerden devam eder.
 
@@ -164,3 +165,226 @@ Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (
 - Scan sayfası, sonuç ekranı ve "Not suitable for severe allergies" notu: adım c.
 - Eşleşen kelimelerin gösterilmesi: 1.2. Okunamama ve hata mesajları: 1.3 ve 1.4.
 - İstek sınırı ve yayın: 2.2.
+
+---
+
+# Story 1.1, adım b: backend gerçek etiket fotoğrafını Mistral ile okur
+
+Issue: #1 · Tasarım: `docs/features/label-check/design.md`
+
+Sahte okuyucunun yerini Mistral alır: `npm run dev` içinde ve ileride Vercel'de endpoint, fotoğrafı gerçekten okur.
+Ekranda yine yeni bir şey görünmez. Otomatik testler sahte cevapla kalır, gerçek Mistral çağrısı yalnızca elle
+denemede yapılır. Gerçek etiketler küçük bir komutla (`npm run try-labels`) denenir.
+
+## Tasarım belgesinin doğrulanması (2026-12-20)
+
+| Tasarımda yazan | Mistral'in belgesi | Sonuç |
+|---|---|---|
+| Model `ministral-3b-2512`, fotoğraf okur | Model kartında `ministral-3b-2512` (`ministral-3b-latest`), "GA", girdi olarak "image" | Doğru |
+| 3B, 8B, 14B: 1 milyon token için 0,10 / 0,15 / 0,20 dolar, giriş ve çıkış aynı | Fiyat tablosu aynı | Doğru |
+| En fazla 1540×1540 piksel | Ministral 3 için "1540x1540", token = genişlik × yükseklik / 784, en fazla 3025 | Doğru. Daha büyük fotoğrafı Mistral kendisi küçültür |
+| Fotoğraf base64 olarak gönderilir | `image_url` parçası, `data:image/jpeg;base64,...` | Doğru |
+| Yapılandırılmış JSON cevap | `response_format: { type: "json_schema", json_schema: { name, schema, strict: true } }`, "bütün modeller" için | Var. **Fotoğrafla birlikte** kullanıldığı bir örnek belgede yok. İlk gerçek çağrıda (L3) doğrulanır |
+| Fotoğraf başına yaklaşık 0,05 sent | Fotoğraf en fazla 3025 token. Talimat ve trigger'larla giriş ~4.000, cevap ~500 token | 3B ile ~0,045 sent. Doğru |
+
+Fotoğrafın normal giriş token'ı gibi ücretlendirildiği belgede açıkça yazmıyor, örneklerdeki token sayıları bunu
+gösteriyor. Deneme komutu gerçek token sayısını gösterdiği için ilk çağrıda görülür.
+
+Kaynaklar: [model kartı](https://docs.mistral.ai/models/model-cards/ministral-3-3b-25-12),
+[fiyatlar](https://docs.mistral.ai/inference/pricing), [fotoğraf](https://docs.mistral.ai/inference/conversations/vision),
+[yapılandırılmış cevap](https://docs.mistral.ai/inference/conversations/structured-output/custom).
+
+## Arayüz
+
+### Backend
+
+Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyucu değişir.
+
+**Mistral okuyucusu** (`frontend/server/`): Mistral'in chat completions adresine tek bir `fetch` isteği gönderir.
+
+- İstekte: model, etiket okuma talimatı, trigger'lar, fotoğraf (`data:image/jpeg;base64,...`) ve tasarım belgesindeki
+  cevap biçiminin JSON şeması (`strict: true`). Cevap en fazla 1.500 token olabilir (`max_tokens`). **Neden:** bir
+  çağrının en yüksek ücretini sınırlamak. Talimat metni uygulayana bırakılır (tasarım belgesi).
+- Endpoint'in iptal sinyali `fetch`'e verilir, 30 saniye dolunca Mistral isteği de kesilir.
+- Mistral'in cevabındaki JSON olduğu gibi `checkLabel`'a gider. Denetim adım a'daki gibidir.
+- Token sayıları (`usage`) isteyen olursa bir callback ile verilir. Bunu yalnızca deneme komutu kullanır.
+- Okuyucu şu durumlarda hata fırlatır, endpoint `502` döner: anahtar yok (Mistral çağrılmaz), Mistral 2xx dışında bir
+  durum döner, `finish_reason` `stop` değil (cevap yarıda kesildi), cevap JSON değil veya beklenen yerde değil.
+- Hata mesajı ve adı anahtarı, trigger'ları, etiket metnini ve Mistral'in hata gövdesini içermez. HTTP durum kodu
+  mesajda olabilir, loga yine yalnızca hata adı yazılır.
+
+**Ayarlar** (ortam değişkeni):
+
+| Ad | Zorunlu | Ne işe yarar |
+|---|---|---|
+| `MISTRAL_API_KEY` | Evet | Mistral anahtarı. `VITE_` ile başlamaz, tarayıcıya gitmez |
+| `MISTRAL_MODEL` | Hayır | Varsayılan `ministral-3b-2512`. 8B ve 14B denemesi için |
+| `LABEL_READER` | Hayır | `fake` ise sahte okuyucu kullanılır. Yalnızca testler kullanır |
+
+**Anahtarı nereye yazacaksın:** `frontend/.env.local` dosyasına, tek satır:
+
+```
+MISTRAL_API_KEY=<anahtarın>
+```
+
+`frontend/.gitignore` içindeki `.env*` satırı bu dosyayı git'in dışında tutar. Dosyayı sen oluşturursun. Claude onu
+okumaz, içeriğini yazdırmaz, anahtarı sohbette istemez. `npm run dev` ve deneme komutu anahtarı bu dosyadan alır.
+Vercel'de aynı ad ortam değişkeni olarak girilir (2.2).
+
+**Hangi okuyucu ne zaman:**
+
+- `api/check-label.ts` (canlı ve `npm run dev`): Mistral. `LABEL_READER=fake` ise sahte okuyucu.
+- `npm run dev`, `frontend/.env.local` içindeki `MISTRAL_` ile başlayan değişkenleri sunucu tarafına yükler.
+- `npm test`: Vitest ayarı `LABEL_READER=fake` verir. Ayrıca testlerde `api.mistral.ai` adresine giden her `fetch`
+  hata fırlatır. **Neden:** `.env.local` içinde gerçek anahtar dururken B20'nin dev sunucusu Mistral'i çağırmasın.
+
+**Eklenecek paket:** yok. Mistral'in SDK'sı yerine `fetch` kullanılır, Zod zaten kurulu.
+
+### Deneme komutu: `npm run try-labels`
+
+`frontend/` içinde çalışır, gerçek etiketleri Mistral ile denemek içindir. Uygulamanın parçası değildir.
+
+```
+frontend/label-photos/        ← git'e girmez (.gitignore'a eklenir)
+  triggers.txt                ← her satırda bir trigger, bütün fotoğraflara sorulur
+  pesto.jpg                   ← .jpg, .jpeg, .png, .heic
+  kekse.heic
+  usage.csv                   ← komut yazar: kaç çağrı yapıldı
+```
+
+- Her fotoğraf macOS'taki `sips` ile JPEG'e çevrilir ve uzun kenarı 1540 piksel olacak şekilde küçültülür. Adım c'de
+  tarayıcı da aynısını yapar. Asıl fotoğraflar değişmez.
+- Fotoğraf, adım a'daki endpoint mantığından ve Mistral okuyucusundan geçer. Yani denetimler de çalışır.
+- Model `MISTRAL_MODEL` ile seçilir: `MISTRAL_MODEL=ministral-8b-2512 npm run try-labels`.
+- Her fotoğraf için ekrana yazılır: dosya adı, model, her trigger'ın sonucu ve eşleşmeleri, eser miktar notu, okunan
+  metin veya okunamama nedeni ya da hata, token sayıları ve **tahmini ücret** (sent). Sonda toplam çağrı ve ücret.
+- Ücret: token × modelin fiyatı (yukarıdaki tablo). Bilinmeyen bir model için ücret "unknown" yazar.
+- Her çağrı `usage.csv`'ye bir satır ekler: tarih, dosya adı, model, token sayıları, ücret. Etiket metni ve
+  trigger'lar yazılmaz.
+- **Çağrı sınırı:** `usage.csv`'deki çağrılar ile klasördeki fotoğraf sayısının toplamı 38'i geçecekse komut hiç
+  çağrı yapmadan durur ve kaç çağrı kaldığını söyler.
+- Anahtar yoksa komut çağrı yapmadan durur ve `frontend/.env.local` dosyasını söyler. Anahtar hiçbir yere yazdırılmaz.
+- Fotoğraflar sırayla, tek tek gönderilir.
+
+## Akış
+
+Adım a'daki akış geçerlidir. C kutusu "Sahte okuyucu" yerine "Mistral okuyucusu" olur: anahtar yoksa, Mistral hata
+verirse veya cevap yarıda kalırsa `502`.
+
+## Ön koşullar ve son koşullar
+
+**Önce:** `frontend/.env.local` içinde `MISTRAL_API_KEY` vardır. Mistral hesabında verilerin eğitimde kullanılması
+kapatılmıştır (ilk gerçek çağrıdan önce, kullanıcı yapar).
+
+**Başarılı olursa:** endpoint'in cevabı gerçek etiketten gelir. Cevap adım a'daki denetimlerden geçmiştir.
+
+**Başarısız olursa:** adım a'daki gibi `502` veya `504`, hiçbir trigger için sonuç yoktur.
+
+## Değişmezler
+
+Adım a'dakilerin hepsi geçerlidir. Ek olarak:
+
+- Otomatik testler Mistral'e hiç istek göndermez.
+- Anahtar loglarda, hata mesajlarında, komutun çıktısında ve git'te yoktur.
+- Bu adımda en fazla 40 gerçek çağrı yapılır: komutla 38, `curl` ile 2.
+
+## Hata durumları
+
+- **Anahtar yok:** endpoint `502`, logda yalnızca hata adı. Komut çağrı yapmadan durur.
+- **Anahtar yanlış (401) veya Mistral'in sınırı doldu (429):** `502`. Komutun çıktısında HTTP durum kodu görünür.
+- **Mistral cevabı yarıda kesildi veya JSON değil:** `502`.
+- **Mistral 30 saniyede cevap vermedi:** `504`, Mistral isteği iptal edilir.
+- **Şemalı cevap fotoğrafla çalışmıyor (L3'te görülürse):** okuyucu `json_object` biçimine geçer, şema talimatta
+  yazar, denetim Zod ile zaten yapılıyor. Bu, elle denemede bulunan bir sorun olarak düzeltilir.
+
+## Kontroller
+
+Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READER=fake` sayesinde sahte okuyucuyla çalışır.
+
+**Backend, `frontend/tests/mistralLabelReader.test.ts`** (gerçek okuyucu, sahte `fetch` ve elle yazılmış Mistral cevabı):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B21 | Mistral'e giden istek | `tomato`, `süt` ve bir JPEG ile okunur | Adres Mistral'in chat completions adresi, `Authorization: Bearer <anahtar>`, model `ministral-3b-2512`, fotoğraf `data:image/jpeg;base64,` ile başlar, iki trigger da istekte, `response_format.type` `json_schema` ve `strict: true`, `max_tokens` 1500, endpoint'in sinyali `fetch`'e verilmiş |
+| B22 | Model ayarı | `ministral-8b-2512` modeliyle okunur | İstekteki model `ministral-8b-2512` |
+| B23 | Geçerli cevap | Mistral içeriği JSON olan bir cevap döner | Okuyucu bu JSON'u döner. Callback'e giriş ve çıkış token sayıları gelir |
+| B24 | Anahtar yok | Boş anahtarla okunur | Hata fırlatılır, `fetch` hiç çağrılmaz |
+| B25 | Mistral'in cevabı kullanılamaz (5 örnek) | `401`, `429`, `500` durumu, `finish_reason: "length"`, JSON olmayan içerik | Hepsinde hata fırlatılır. Hatanın adında ve mesajında anahtar ve trigger yok |
+
+**Backend, `frontend/tests/handler.test.ts`** (gerçek istek işleme, denetim ve Mistral okuyucusu, sahte `fetch`):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B26 | Mistral okuyucusuyla geçerli istek | Mistral `tomato` için `possible` der, etiket metninde `Tomato` yazar | `200`, `tomato` için `found` (adım a'nın birebir kelime kuralı gerçek okuyucuyla da çalışır) |
+| B27 | Mistral okuyucusu hata verir | Mistral `500` döner | `502`, `label_check_failed`. Bir kez log yazılır, içinde anahtar ve trigger yok |
+
+**Backend, `frontend/tests/testGuard.test.ts`** (gerçek Vitest ayarı):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B28 | Testler Mistral'e ulaşamaz | Testin içinden `https://api.mistral.ai/v1/models` adresine `fetch` yapılır | Hata fırlatılır, istek gitmez. `process.env.LABEL_READER` `fake` |
+
+**Backend, `frontend/tests/tryLabels.test.ts`** (komutun hesap kısmı, gerçek kod, dosya ve ağ yok):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B29 | Ücret hesabı (4 örnek) | 4.000 giriş ve 500 çıkış token'ı, 3B, 8B, 14B ve bilinmeyen model | Sırayla 0,045, 0,0675, 0,09 sent ve "unknown" |
+| B30 | Çağrı sınırı (3 örnek) | Önceki çağrı ve fotoğraf sayısı: 28+10, 28+11, 0+0 | Sırayla izin verilir, reddedilir (kalan 10), izin verilir |
+
+**Elle** (`frontend/` içinde, `.env.local` hazırken):
+
+| # | Yap | Gör |
+|---|---|---|
+| L3 | `label-photos/` içine bir net etiket koy, `npm run try-labels` | Sonuç, token sayıları ve ücret görünür. `usage.csv`'de bir satır. Şemalı cevap fotoğrafla çalışır |
+| L4 | Yaklaşık 10 etiketi 3B ile dene. Aralarında: "Tomatenmark", "Molkenpulver", yalnızca "Gewürze" veya "Aroma", "Kann Spuren von ... enthalten", bir bulanık ve bir yarım fotoğraf. `triggers.txt`: `tomato`, `süt`, `hot pepper`, `hazelnut` ve kendi trigger'ların | `tomato` → `found`, `süt` → `found`, `hot pepper` → `possible`, fındık yalnızca not olarak. Bulanık ve yarım fotoğraf okunamadı der. Etikette olan hiçbir trigger `not_found` olmaz |
+| L5 | L4'te bir trigger yanlışlıkla `not_found` çıktıysa aynı fotoğrafları `MISTRAL_MODEL=ministral-8b-2512`, gerekirse `ministral-14b-2512` ile dene | Hangi modelin yettiği PR'a ve `docs/mvp.md`'ye yazılır. Varsayılan model o olur |
+| L6 | `npm run dev` açıkken bir etiket fotoğrafını `curl` ile `/api/check-label`'a gönder (komut aşağıda) | Gerçek sonuç gelir. Terminaldeki logda anahtar, trigger ve etiket metni yok |
+| L7 | `git status` | `label-photos/` ve `.env.local` görünmez |
+
+L6'nın komutu (`pesto.jpg` yerine kendi dosyanın adını yaz, her çalıştırma gerçek bir çağrıdır):
+
+```bash
+sips -s format jpeg -Z 1540 label-photos/pesto.jpg --out /tmp/label.jpg
+printf '{"image":"%s","triggers":["tomato","süt"]}' "$(base64 -i /tmp/label.jpg | tr -d '\n')" |
+  curl -s -X POST http://localhost:5173/api/check-label -H "content-type: application/json" --data-binary @-
+```
+
+L1 bu adımda geçerliliğini yitirir: dev sunucusu artık gerçek Mistral'i çağırır, 1×1 sahte fotoğraf okunamaz.
+
+## Gerçek çağrılar ve ücret
+
+| Ne | Çağrı | Tahmini ücret |
+|---|---|---|
+| L3: ilk deneme | 1 | 0,05 sent |
+| L4: 10 etiket, 3B | 10 | 0,5 sent |
+| L5: gerekirse 8B, sonra 14B | 10 + 10 | 0,7 + 0,9 sent |
+| Yeniden çekilen fotoğraflar | 7'ye kadar | 0,6 sent'e kadar |
+| L6: `curl` | 2 | 0,1 sent |
+| **En fazla** | **40** (komutla 38, `curl` ile 2) | **yaklaşık 3 sent.** En kötü durumda (40 çağrı da 14B, cevap 1.500 token) **5 sent** |
+
+Hesap: fotoğraf en fazla 3.025 token, talimat ve trigger'larla giriş ~4.000, cevap ~500 token. 3B ile çağrı başına
+~0,045 sent. `curl` çağrıları komutun sayacına girmez, bu yüzden komutun sınırı 38'dir.
+Mistral'de harcama sınırı bu adımda konmaz (2.2).
+
+## Kurulum (döngüden önce, `implementer`)
+
+- `frontend/vitest.config.ts`: `LABEL_READER=fake` ve `api.mistral.ai` isteğini engelleyen setup dosyası.
+- `frontend/viteDevApi.ts`: `.env.local` içindeki `MISTRAL_` değişkenlerini sunucu tarafına yüklemek.
+- `frontend/package.json`: `try-labels` script'i. Paket eklenmez.
+- `frontend/.gitignore`: `label-photos/`.
+
+## Döngüde değişebilecek dosyalar
+
+`frontend/api/`, `frontend/server/`, `frontend/scripts/`, `progress.md`.
+
+## Hâlâ çalışmalı
+
+- B1-B20 değişmeden geçer.
+- `npm run build` ve `npm run lint` hatasız biter. Build, `scripts/` klasörünün tiplerini de kontrol eder.
+- Search ve ürün detayı (L2) bu adımda değişmez.
+
+## Kapsam dışı
+
+- Scan sayfası ve sonuç ekranı: adım c.
+- Mistral harcama sınırı, Vercel'e anahtar girmek, istek sınırı: 2.2.
+- Talimat metninin ince ayarı: L4-L5 sonucuna göre bu adımda yapılır, ayrı bir kontrol satırı yok.
