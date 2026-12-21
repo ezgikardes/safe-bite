@@ -25,9 +25,21 @@ function formatCost(cost: number | "unknown"): string {
   return cost === "unknown" ? "unknown" : `${cost.toFixed(4)} cents`;
 }
 
+const MAX_SIDE = 1540;
+
+async function longSide(photo: string): Promise<number> {
+  const { stdout } = await run("sips", ["-g", "pixelWidth", "-g", "pixelHeight", photo]);
+  const width = Number(/pixelWidth:\s*(\d+)/.exec(stdout)?.[1]);
+  const height = Number(/pixelHeight:\s*(\d+)/.exec(stdout)?.[1]);
+  if (!Number.isFinite(width) || !Number.isFinite(height)) throw new Error("no size");
+  return Math.max(width, height);
+}
+
 async function toJpeg(photo: string, tempDir: string, index: number): Promise<string> {
   const output = join(tempDir, `photo-${index}.jpg`);
-  await run("sips", ["-s", "format", "jpeg", "-Z", "1540", photo, "--out", output]);
+  // Only shrink big photos, never enlarge small ones.
+  const resize = (await longSide(photo)) > MAX_SIDE ? ["-Z", String(MAX_SIDE)] : [];
+  await run("sips", ["-s", "format", "jpeg", ...resize, photo, "--out", output]);
   return (await readFile(output)).toString("base64");
 }
 
@@ -53,7 +65,7 @@ export async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const photos = entries.filter((name) => PHOTO_EXTENSIONS.includes(extname(name).toLowerCase())).sort();
+  const photos = entries.filter((name) => !name.startsWith(".") && PHOTO_EXTENSIONS.includes(extname(name).toLowerCase())).sort();
   if (triggers.length === 0 || photos.length === 0) {
     console.error(`frontend/${PHOTO_DIR}/ needs at least one trigger in triggers.txt and one photo.`);
     process.exitCode = 1;
@@ -72,7 +84,7 @@ export async function main(): Promise<void> {
   const tempDir = await mkdtemp(join(tmpdir(), "try-labels-"));
   let totalCalls = 0;
   let totalCost = 0;
-  let costKnown = true;
+  let unknownCalls = 0;
   try {
     for (const [index, name] of photos.entries()) {
       console.log(`\n=== ${name} (model ${model}) ===`);
@@ -124,12 +136,12 @@ export async function main(): Promise<void> {
       }
 
       if (called) {
-        const prompt = usage?.promptTokens ?? 0;
-        const completion = usage?.completionTokens ?? 0;
-        const cost = estimateCostCents(model, prompt, completion);
+        const prompt = usage ? usage.promptTokens : "unknown";
+        const completion = usage ? usage.completionTokens : "unknown";
+        const cost = usage ? estimateCostCents(model, usage.promptTokens, usage.completionTokens) : "unknown";
         console.log(`Tokens: ${prompt} in, ${completion} out. Estimated cost: ${formatCost(cost)}`);
         totalCalls += 1;
-        if (cost === "unknown") costKnown = false;
+        if (cost === "unknown") unknownCalls += 1;
         else totalCost += cost;
         try {
           await readFile(csvPath, "utf8");
@@ -143,5 +155,5 @@ export async function main(): Promise<void> {
     await rm(tempDir, { recursive: true, force: true });
   }
 
-  console.log(`\nTotal: ${totalCalls} calls, estimated cost ${costKnown ? formatCost(totalCost) : "unknown"}`);
+  console.log(`\nTotal: ${totalCalls} calls, estimated cost ${unknownCalls === 0 ? formatCost(totalCost) : `at least ${formatCost(totalCost)}, ${unknownCalls} unknown`}`);
 }

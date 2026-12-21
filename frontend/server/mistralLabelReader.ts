@@ -21,7 +21,8 @@ Answer only with JSON in the required format.
 - Verdict "possible": an ingredient might contain the trigger, but the label does not say so (for example "natural flavouring").
 - Verdict "not_found": nothing on the label points to the trigger. Then "matches" must be empty.
 - Every match needs "original" (copied exactly from the label text), "english" and a short "reason".
-- Put "may contain traces of" items in "traces". A trace is not a match.`;
+- Put "may contain traces of" items in "traces". A trace is not a match.
+- A traces sentence ("may contain ...", "Kann Spuren von ... enthalten", "traces of ...") must NOT be copied into "ingredientsText" and must NOT appear in "ingredients". It goes only into "traces". "ingredientsText" holds the ingredient list only.`;
 
 const matchSchema = {
   type: "object",
@@ -80,14 +81,21 @@ export class MistralReaderError extends Error {
   }
 }
 
-function readContent(text: string): string {
-  let answer: unknown;
+type MistralAnswer = {
+  choices?: unknown;
+  usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
+};
+
+function parseAnswer(text: string): MistralAnswer | null {
   try {
-    answer = JSON.parse(text);
+    return JSON.parse(text) as MistralAnswer | null;
   } catch {
     throw new MistralReaderError("Mistral answer is not JSON");
   }
-  const choice = (answer as { choices?: unknown } | null)?.choices;
+}
+
+function readContent(answer: MistralAnswer | null): string {
+  const choice = answer?.choices;
   const first = Array.isArray(choice) ? (choice[0] as { finish_reason?: unknown; message?: { content?: unknown } } | undefined) : undefined;
   if (first?.finish_reason !== "stop") throw new MistralReaderError("Mistral did not finish the answer");
   const content = first.message?.content;
@@ -119,17 +127,13 @@ export function createMistralLabelReader(options: MistralReaderOptions): LabelRe
       signal,
     });
     if (!response.ok) throw new MistralReaderError(`Mistral request failed with status ${response.status}`);
-    const text = await response.text();
-    const content = readContent(text);
-    let usage: { prompt_tokens?: unknown; completion_tokens?: unknown } | undefined;
-    try {
-      usage = (JSON.parse(text) as { usage?: typeof usage }).usage;
-    } catch {
-      usage = undefined;
-    }
+    const answer = parseAnswer(await response.text());
+    // Report tokens before the finish check, so a cut-off answer is still counted.
+    const usage = answer?.usage;
     if (options.onUsage && typeof usage?.prompt_tokens === "number" && typeof usage.completion_tokens === "number") {
       options.onUsage({ promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens });
     }
+    const content = readContent(answer);
     try {
       return JSON.parse(content);
     } catch {

@@ -32,8 +32,8 @@ export function formatUsageRow(
   date: Date,
   file: string,
   model: string,
-  promptTokens: number,
-  completionTokens: number,
+  promptTokens: number | "unknown",
+  completionTokens: number | "unknown",
   cost: number | "unknown",
 ): string {
   return [date.toISOString(), csvField(file), csvField(model), promptTokens, completionTokens, cost].join(",");
