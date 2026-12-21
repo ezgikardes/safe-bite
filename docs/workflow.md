@@ -11,6 +11,7 @@ Tek sohbet var. Kullanıcı sadece **main agent** ile konuşur. Main agent işi 
 | **`test-writer`** | Spec'teki Kontroller tablosundan testleri yazar | Uygulama kodu yazmaz |
 | **`implementer`** | Tek bir görevi veya test grubunu tamamlar | Testlere dokunmaz |
 | **`verifier`** | Önce testleri, sonra kodu bağımsız kontrol eder, PASS veya FAIL der | Hiçbir şeyi düzeltmez |
+| **`reviewer`** | Pull request'ten önce kodu okur, testlerin yakalayamadığı sorunları bulur | Hiçbir şeyi düzeltmez |
 
 Sub-agent'lar önceki sohbeti görmez. Main agent her görevde şunları yazar: hedef, okunacak dosyalar,
 değiştirilebilecek dosyalar, beklenen sonuç. Aynı anda sadece bir agent dosya değiştirir.
@@ -45,13 +46,16 @@ Kullanıcı iki yerde devreye girer: başta spec'i onaylar, sonda dener ve merge
    `loop-start-1a`. Bundan sonra testler ve spec değişmez.
 7. **Döngü:** `docs/loop-spec.md` kurallarıyla. Her turda main agent, `implementer`'a bir test grubu verir.
 8. **Son kontrol:** `verifier` çalışır. FAIL gelirse sorunlar bir sonraki turun girdisidir. PASS gelince commit edilir.
-9. **Pull request:** Feature branch push edilir ve `backend-v2`'ye pull request açılır. Metninde ne yapıldığı,
-   `verifier` sonucu, tur sayısı, **kendi başına verilen kararlar** ve denenecek L satırları yazar.
-   Adımlı story'de her adımın (a, b, c) sonunda ayrı bir pull request açılır.
+9. **Review:** `reviewer` feature branch'in `backend-v2`'ye göre farkını okur. "Düzeltilmeli" bulguları
+   `implementer` bir turda düzeltir, sonra `verifier` son kontrolü yeniden yapar. Bu tur, döngünün tur sınırına
+   sayılmaz. "Öneri" bulguları pull request metnine yazılır.
+10. **Pull request:** Feature branch push edilir ve `backend-v2`'ye pull request açılır. Metninde ne yapıldığı,
+    `verifier` sonucu, `reviewer` önerileri, tur sayısı, **kendi başına verilen kararlar** ve denenecek L satırları yazar.
+    Adımlı story'de her adımın (a, b, c) sonunda ayrı bir pull request açılır.
 
 **Kullanıcıyla birlikte**
 
-10. **Elle deneme ve merge:** Kullanıcı L satırlarını dener. → **Kullanıcı merge'e karar verir**
+11. **Elle deneme ve merge:** Kullanıcı L satırlarını dener. → **Kullanıcı merge'e karar verir**
     Sonra karşılanan kriterler işaretlenir ve `docs/mvp.md` tablosu güncellenir. Issue, story'nin son adımı merge
     edilince kapatılır.
 

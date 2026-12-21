@@ -41,7 +41,8 @@ dönmez. Bu döngüde yapay zekâ cevabı sahtedir.
 
 ## Tur sınırı
 
-- En fazla **10 tur**. FAIL gelince sayaç sıfırlanmaz.
+- En fazla **test grubu sayısı + 3** tur. Örneğin 8 grup varsa 11 tur. Sınır, döngü başlamadan `progress.md`'ye
+  yazılır. FAIL gelince sayaç sıfırlanmaz.
 - Aynı test grubu aynı nedenle **3 tur üst üste** kalırsa daha erken durulur.
 - Durulunca neyin çalıştığı, neyin kaldığı ve nelerin denendiği yazılır.
 
