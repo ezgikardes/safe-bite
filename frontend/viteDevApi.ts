@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
-import type { Plugin } from "vite";
+import { loadEnv, type Plugin } from "vite";
 
 type ApiModule = { default: { fetch: (request: Request) => Promise<Response> } };
 
@@ -9,6 +9,13 @@ export function devApi(): Plugin {
   return {
     name: "dev-api",
     apply: "serve",
+    configResolved(config) {
+      // Server-side only: MISTRAL_ keys go to process.env, never to the browser bundle (no VITE_ prefix).
+      const env = loadEnv(config.mode, config.root, "MISTRAL_");
+      for (const [key, value] of Object.entries(env)) {
+        if (process.env[key] === undefined) process.env[key] = value;
+      }
+    },
     configureServer(server) {
       server.middlewares.use("/api/check-label", async (req, res, next) => {
         try {
