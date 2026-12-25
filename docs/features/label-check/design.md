@@ -36,7 +36,8 @@ Not suitable for severe allergies.
 
 - **Anlama bakılır.** Trigger "süt", etikette "Molkenpulver" (peynir altı suyu tozu) varsa sonuç "Found" olur.
 - **Belirsizlik gizlenmez.** "Gewürze" veya "Aroma" gibi genel ifadeler trigger'ı içerebilecekse sonuç "Possible" olur.
-- **Eser miktar uyarısı sonucu değiştirmez.** Sadece küçük bir not olarak görünür. (Öneri)
+- **Eser miktar uyarısı sonucu değiştirmez.** Sadece küçük bir not olarak görünür. (Öneri) **İstisna:** yapay zekâ
+  uyarıyı eşleşme sayarsa sonuç "Possible" olabilir.
 - **Okunamayan etiket için sonuç verilmez.** Bulanık, yarım kalmış veya içindekiler kısmı görünmeyen fotoğrafta
   kullanıcıdan yeniden çekmesi istenir. Boş liste ya da "Not found" dönmez. (Öneri)
 - **Hata da "Not found" gibi görünmez.** Servis cevap vermezse "Couldn't check right now, please try again" yazar. (Öneri)

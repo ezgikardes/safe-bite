@@ -105,7 +105,7 @@ Kullanıcının bu durumlarda ne gördüğü adım c'de eklenir.
 ## Kontroller
 
 Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (`it.each`) örnek sayısı yazar. Toplam 20 satır,
-46 örnek.
+45 örnek.
 
 **Backend, `frontend/tests/text.test.ts`** (gerçek metin karşılaştırma, sahte bir şey yok):
 
@@ -392,7 +392,7 @@ Adım a'dakilerin hepsi geçerlidir. Ek olarak:
 
 ## Kontroller
 
-Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READER=fake` sayesinde sahte okuyucuyla çalışır.
+Adım a'nın B1-B20 testleri geçmeye devam eder (B12'nin çıkarılan örneği dışında değişmeden). B20, `LABEL_READER=fake` sayesinde sahte okuyucuyla çalışır.
 
 **Backend, `frontend/tests/mistralLabelReader.test.ts`** (gerçek okuyucu, sahte `fetch` ve elle yazılmış Mistral cevabı):
 
@@ -454,7 +454,7 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 | B35 | Geçerli eşleşmenin yanında etikette olmayan alıntı | `hot pepper` `possible`: "Gewürze" ve "Gewürze (Chili, ...)"; `tomato` `found`: "Tomatenmark" | Reddedilmez. `hot pepper` `possible` ve yalnızca "Gewürze" eşleşmesi, `tomato` değişmez |
 | B36 | `not_found` yanında etikette olmayan alıntı | `tomato` `not_found`, eşleşme "Ketchup" | Cevap reddedilir |
 | B47 | Hiçbir alıntısı etikette olmayan sonuç (2 örnek) | `hazelnut` `possible` ve `hazelnut` `found`, tek eşleşme "Kann Spuren von Haselnüssen enthalten". Yanında `tomato` `found`: "Tomatenmark". `traces` içinde `hazelnut` | İkisinde de reddedilmez. `hazelnut` `possible`, `matches` boş. `tomato` ve `traces` değişmez |
-| B48 | Alıntı etikette yok ama trigger metinde birebir geçiyor | `zucker` `possible`, tek eşleşme "Ketchup" | `found`, tek eşleşme `Zucker` / `sugar` / `Written on the label` |
+| B48 | Alıntı etikette yok ama trigger metinde birebir geçiyor (2 örnek) | `zucker` `possible` ve `zucker` `found`, tek eşleşme "Ketchup" | İkisinde de `found`, tek eşleşme `Zucker` / `sugar` / `Written on the label` |
 
 **Deneme komutu, `frontend/tests/orientation.test.ts`** (gerçek kod, elle kurulmuş JPEG baytları, `describe("photo orientation")`).
 `uprightRotation(jpeg: Uint8Array): 0 | 90 | 180 | 270` saat yönünde kaç derece çevrileceğini, `removeExif(jpeg: Uint8Array): Uint8Array`
@@ -511,7 +511,7 @@ Mistral'de harcama sınırı bu adımda konmaz (2.2).
 
 ## Hâlâ çalışmalı
 
-- B1-B20 değişmeden geçer.
+- B1-B20 değişmeden geçer. **İstisna:** B12'nin "etikette olmayan eşleşme" örneği L4'te kural değişince çıkarıldı (B47).
 - `npm run build` ve `npm run lint` hatasız biter. Build, `scripts/` klasörünün tiplerini de kontrol eder.
 - Search ve ürün detayı (L2) bu adımda değişmez.
 
