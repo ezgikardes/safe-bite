@@ -198,6 +198,53 @@ describe("ingredient text", () => {
     expect(await read()).toMatchObject({ status: "ok", ingredientsText: expected });
   });
 
+  it.each<[string, string, string[], string]>([
+    [
+      "a space before a percent sign",
+      "Zutaten: Tomatenmark 35 %, Zucker, Salz. Kühl lagern.",
+      ["Tomatenmark 35%", "Zucker", "Salz"],
+      "Tomatenmark 35 %, Zucker, Salz",
+    ],
+    [
+      "a colon inside an item",
+      "Sauce. Zutaten: Zucker, Emulgator: Lecithine (Soja). Kühl lagern.",
+      ["Zucker", "Emulgator Lecithine (Soja)"],
+      "Zucker, Emulgator: Lecithine (Soja)",
+    ],
+    [
+      "a last item ending with a sign",
+      "Zutaten: Zucker, Kakao 35 %. Kühl lagern.",
+      ["Zucker", "Kakao 35%"],
+      "Zucker, Kakao 35 %",
+    ],
+    [
+      "an item that is also the end of an earlier word",
+      "Hafer-Drink-Pulver. Zutaten: Rohrzucker, Zucker, Salz.",
+      ["Zucker", "Salz"],
+      "Zucker, Salz",
+    ],
+  ])("B49 matches items by letters and numbers with %s", async (_name, markdown, ingredientItems, expected) => {
+    stubFetch({
+      ocr: () => ocrAnswer(markdown),
+      chat: () => chatAnswer(JSON.stringify({ ...searchAnswer, ingredientItems })),
+    });
+    expect(await read()).toMatchObject({ status: "ok", ingredientsText: expected });
+  });
+
+  const sauce = "Sauce. Zutaten: Tomatenmark, Zucker, Salz. Kühl lagern.";
+
+  it.each<[string, string[], string]>([
+    ["the first item", ["Tomatemark", "Zucker", "Salz"], "Sauce. Zutaten: Tomatenmark, Zucker, Salz"],
+    ["the last item", ["Tomatenmark", "Zucker", "Saltz"], "Tomatenmark, Zucker, Salz. Kühl lagern."],
+    ["both end items", ["Tomatemark", "Zucker", "Saltz"], sauce],
+  ])("B50 keeps the end of the OCR text when it cannot find %s", async (_name, ingredientItems, expected) => {
+    stubFetch({
+      ocr: () => ocrAnswer(sauce),
+      chat: () => chatAnswer(JSON.stringify({ ...searchAnswer, ingredientItems })),
+    });
+    expect(await read()).toMatchObject({ status: "ok", ingredientsText: expected });
+  });
+
   it("B45 throws a clean error when no item is in the text", async () => {
     const fetchMock = stubFetch({
       chat: () => chatAnswer(JSON.stringify({ ...searchAnswer, ingredientItems: ["Kakao", "Honig"] })),

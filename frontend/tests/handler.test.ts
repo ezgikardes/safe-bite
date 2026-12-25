@@ -186,6 +186,25 @@ describe("Mistral reader", () => {
     });
   });
 
+  it("B51 finds a word at the end of the list when the model rewrites and misses it", async () => {
+    stubMistral("Sauce. Zutaten: Tomatenmark, Zucker, Salz. Kühl lagern.", {
+      ingredientItems: ["Tomatemark", "Zucker", "Salz"],
+      results: [{ trigger: "Tomatenmark", verdict: "not_found", matches: [] }],
+      traces: [],
+      ingredients: [
+        { original: "Tomatemark", english: "tomato paste" },
+        { original: "Zucker", english: "sugar" },
+        { original: "Salz", english: "salt" },
+      ],
+    });
+    const response = await send(["Tomatenmark"]);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: "ok",
+      results: [{ trigger: "Tomatenmark", verdict: "found", matches: [{ reason: "Written on the label" }] }],
+    });
+  });
+
   it("B27 returns 502 when Mistral fails", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(`error ${apiKey} tomato`, { status: 500 })));
     const response = await send();
