@@ -35,6 +35,7 @@ Adım a'nın kaydı git geçmişinde (`loop-start-1a`).
 | L4-1 | L4 sırasında kullanıcı onayıyla (B30) | `scripts/usage.ts`: çağrı sınırı 38'den 100'e çıktı. Başlangıç etiketi `loop-start-1b4` | 77/77, build ve lint geçti |
 | L4-2 | L4'te bulundu: yan giden fotoğraf ve fazla kolay "bulanık" (B37-B38) | `scripts/orientation.ts`: EXIF yönü okunuyor ve EXIF siliniyor. `scripts/tryLabels.ts`: fotoğraf dik çevrilip EXIF'siz gönderiliyor. `mistralLabelReader.ts`: talimat, `unreadable` demeden önce okumayı denemesini istiyor (etkisi ancak gerçek çağrıda görülür). Başlangıç etiketi `loop-start-1b5` | 91/91, build ve lint geçti |
 | L4-3 | L4'te bulundu: yarım fotoğrafta model eksik kelimeleri uydurup `not_found` dedi (B39-B40) | `mistralLabelReader.ts`: cevap `{ linesLeavePhoto, reading }` biçiminde isteniyor; satırlar fotoğraftan taşıyorsa ve okuma `ok` ise `cut_off` dönüyor; talimata bu soru eklendi. Başlangıç etiketi `loop-start-1b6` | 95/95, build ve lint geçti |
+| L4-4 | L4'te bulundu: "basilico 21%" metne yazılmadı, `basil` `not_found` çıktı (B30) | `mistralLabelReader.ts`: talimat içindekiler listesini kelime kelime, atlamadan yazdırıyor (etkisi ancak gerçek çağrıda görülür). `scripts/usage.ts`: çağrı sınırı 100'den 150'ye çıktı. Başlangıç etiketi `loop-start-1b7` | 95/95, build ve lint geçti |
 
 ## Kararlar
 

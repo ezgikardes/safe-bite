@@ -18,7 +18,7 @@ Fill in "linesLeavePhoto" first: look only at the left and right edges of the ph
 First try to read the ingredient list. Grainy packaging, a soft photo or a blurred background is not a reason to give up. Only if you cannot make out the ingredient words themselves, answer with status "unreadable" and a reason: "blurry", "cut_off" or "no_ingredients". Otherwise answer with status "ok".
 
 Label text:
-- Copy the ingredient list into "ingredientsText" as printed, in the original language.
+- Copy the ingredient list into "ingredientsText" word by word, from the first ingredient to the last, following the printed lines one after another. Do not skip, shorten, sort or correct anything. If the label has the list in several languages, copy every one of them, one after another.
 - A word split by a hyphen at the end of a line is one word. Join it and remove the hyphen, everywhere in your answer: "Sonnen-" + "blumenöl" is "Sonnenblumenöl". Keep real hyphens, as in "Obst- und Gemüsepulver".
 - "ingredientsText" ends with the last ingredient. Leave out any traces sentence ("may contain ...", "Kann Spuren von ... enthalten") and footnotes (for example what "*" means).
 - List each ingredient with its original text and an English translation.

@@ -229,12 +229,14 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - **Bedeli:** yarım fotoğrafta görünen bir trigger da gösterilmez, kullanıcı yeniden çeker.
 
 **Atlanan madde** (L4'te bulundu, yalnızca talimat): talimat, listenin ilk maddeden sonuncuya kadar kelime kelime, atlamadan
-ve kısaltmadan yazılmasını ister. Otomatik testi yok, gerçek etiketle denenir.
+ve kısaltmadan yazılmasını ister. Liste birkaç dildeyse hepsi yazılır. Otomatik testi yok, gerçek etiketle denenir.
 
 - **Neden:** Model "basilico 21%" maddesini metne yazmadı ve `basil` için 6 denemenin 5'inde `not_found` dedi. 14B de 3'te 3
   kaçırdı. Bu cümleyle 8B 3'te 3 buldu.
 - **Denenip bırakılan:** okuma ve trigger aramayı iki çağrıya bölmek. "Liste kesik mi?" sorusu güvenilmez oldu, bir
   denemede model yalnızca başlığı okudu ve süt için `not_found` çıktı.
+- **Sonuç: yetmedi.** Uzaktan çekilmiş aynı etikette `basil` 2'de 2 yine `not_found` çıktı, tam görünen yulaf içeceği de 2'de 2
+  `cut_off` oldu.
 - Atlanan trigger yine görülürse talimat uzatılmaz, yazı okumaya özel bir model (Mistral OCR) denenmesi kullanıcıya sorulur.
 
 **Satır sonunda bölünen kelimeler** (L3'te bulundu, `checkLabel` ve metin karşılaştırması): etikette satır sonunda
