@@ -7,6 +7,7 @@ import { checkLabel } from "../server/checkLabel.js";
 import { createCheckLabelHandler } from "../server/handler.js";
 import { createMistralLabelReader, DEFAULT_MODEL, type MistralUsage } from "../server/mistralLabelReader.js";
 import type { LabelReader } from "../server/types.js";
+import { removeExif, uprightRotation } from "./orientation.js";
 import { checkCallLimit, countCalls, CSV_HEADER, estimateCostCents, formatUsageRow } from "./usage.js";
 
 type LabelBody = {
@@ -51,7 +52,10 @@ async function toJpeg(photo: string, tempDir: string, index: number): Promise<st
   // Only shrink big photos, never enlarge small ones.
   const resize = (await longSide(photo)) > MAX_SIDE ? ["-Z", String(MAX_SIDE)] : [];
   await run("sips", ["-s", "format", "jpeg", ...resize, photo, "--out", output]);
-  return (await readFile(output)).toString("base64");
+  // Read the orientation once, before rotating: sips may keep the EXIF note on the rotated file.
+  const rotation = uprightRotation(await readFile(output));
+  if (rotation !== 0) await run("sips", ["-r", String(rotation), output]);
+  return Buffer.from(removeExif(await readFile(output))).toString("base64");
 }
 
 export async function main(): Promise<void> {
