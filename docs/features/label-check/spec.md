@@ -87,7 +87,8 @@ Etiket okunamadıysa yalnızca nedeni vardır, sonuç yoktur.
 - İçindekiler metninde tam kelime olarak geçen trigger her zaman `found` olur.
 - Gösterilen her eşleşme okunan metinde gerçekten geçer.
 - Eser miktar uyarısı hiçbir sonucu değiştirmez. **İstisna (adım b'de görüldü):** model uyarı cümlesini içindekiler
-  metnine karıştırırsa, orada geçen trigger fazladan `found` çıkabilir. Hiçbir zaman fazladan `not_found` çıkmaz.
+  metnine karıştırırsa, orada geçen trigger fazladan `found` çıkabilir. Model yalnızca uyarıda geçen trigger'a `found` veya
+  `possible` derse sonuç `possible` olur. Hiçbir zaman fazladan `not_found` çıkmaz.
 - Fotoğraf, trigger'lar ve etiket metni loglara yazılmaz. `502` ve `504` için yalnızca hata kodu ve hatanın türü yazılır.
 
 ## Hata durumları
@@ -126,7 +127,7 @@ Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (
 | B9 | Trigger etikette yazıyor, yapay zekâ `not_found` der | `zucker` sorulur | `found`, eşleşme `Zucker` / `sugar` / `Written on the label` |
 | B10 | Trigger etikette yazıyor, yapay zekâ `possible` der | `zucker` sorulur | `found`. Önce `Zucker` eşleşmesi, ardından yapay zekânın eşleşmesi gelir |
 | B11 | Trigger metinde var, içindekiler listesinde yok | `zucker` sorulur | `found`, eşleşmede trigger'ın kendisi yazar |
-| B12 | Yapay zekâ cevabı geçersiz (10 örnek) | Düz yazı, boş içindekiler listesi, boş metin, eksik trigger, iki kez cevaplanmış trigger, sorulmamış trigger, eşleşmesiz `found`, eşleşmesiz `possible`, eşleşmeli `not_found`, etikette olmayan eşleşme verilir | Hepsi `InvalidReadingError` ile reddedilir |
+| B12 | Yapay zekâ cevabı geçersiz (9 örnek) | Düz yazı, boş içindekiler listesi, boş metin, eksik trigger, iki kez cevaplanmış trigger, sorulmamış trigger, eşleşmesiz `found`, eşleşmesiz `possible`, eşleşmeli `not_found` verilir | Hepsi `InvalidReadingError` ile reddedilir |
 
 **Backend, `frontend/tests/handler.test.ts`** (gerçek istek işleme ve denetim, sahte yapay zekâ):
 
@@ -289,7 +290,12 @@ tireyle bölünen kelime ("getrockne- te"), birleşik haliyle ("getrocknete") ay
 **Etikette olmayan alıntı** (L3'te bulundu, `checkLabel`): yapay zekânın bir eşleşmesi etiket metninde geçmiyorsa yalnızca
 o eşleşme atılır, cevabın geri kalanı kullanılır.
 
-- `found` veya `possible` sonucun geçerli eşleşmesi kalmazsa bütün cevap yine reddedilir.
+- `found` veya `possible` sonucun geçerli eşleşmesi kalmazsa o trigger eşleşmesiz `possible` olarak döner (`matches: []`),
+  diğer sonuçlar değişmez. Trigger metinde birebir geçiyorsa birebir kelime kuralı yine `found` yapar.
+  **Neden:** L4'te "Kann Spuren von Haselnüssen ... enthalten" yazan bir çikolatada model `hazelnut` için `possible` deyip bu
+  cümleyi alıntıladı. Cümle listede olmadığı için 5 denemenin 5'inde bütün cevap reddedildi. `not_found` yapılmaz, çünkü
+  model doğru bir maddeyi yanlış yazmış da olabilir.
+- Modelin hiç eşleşme vermediği `found` veya `possible` yine reddedilir (B12).
 - `not_found` sonucunda eşleşme varsa, eşleşme etikette olmasa bile cevap yine reddedilir. Atma işlemi bu çelişkiyi
   gizlemez.
 - **Neden:** Model doğru bir eşleşmenin yanına kısaltılmış bir alıntı ekledi ("Gewürzmischung*: (Chili*, ...)"). Doğru
@@ -447,6 +453,8 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 |---|---|---|---|
 | B35 | Geçerli eşleşmenin yanında etikette olmayan alıntı | `hot pepper` `possible`: "Gewürze" ve "Gewürze (Chili, ...)"; `tomato` `found`: "Tomatenmark" | Reddedilmez. `hot pepper` `possible` ve yalnızca "Gewürze" eşleşmesi, `tomato` değişmez |
 | B36 | `not_found` yanında etikette olmayan alıntı | `tomato` `not_found`, eşleşme "Ketchup" | Cevap reddedilir |
+| B47 | Hiçbir alıntısı etikette olmayan sonuç (2 örnek) | `hazelnut` `possible` ve `hazelnut` `found`, tek eşleşme "Kann Spuren von Haselnüssen enthalten". Yanında `tomato` `found`: "Tomatenmark". `traces` içinde `hazelnut` | İkisinde de reddedilmez. `hazelnut` `possible`, `matches` boş. `tomato` ve `traces` değişmez |
+| B48 | Alıntı etikette yok ama trigger metinde birebir geçiyor | `zucker` `possible`, tek eşleşme "Ketchup" | `found`, tek eşleşme `Zucker` / `sugar` / `Written on the label` |
 
 **Deneme komutu, `frontend/tests/orientation.test.ts`** (gerçek kod, elle kurulmuş JPEG baytları, `describe("photo orientation")`).
 `uprightRotation(jpeg: Uint8Array): 0 | 90 | 180 | 270` saat yönünde kaç derece çevrileceğini, `removeExif(jpeg: Uint8Array): Uint8Array`
@@ -462,7 +470,7 @@ EXIF'siz JPEG'i döner:
 | # | Yap | Gör |
 |---|---|---|
 | L3 | `label-photos/` içine bir net etiket koy, `npm run try-labels` | Sonuç, iki çağrının kullanımı ve ücret görünür. `usage.csv`'de iki yeni satır |
-| L4 | Yaklaşık 10 etiketi OCR 3 + 8B ile dene, en az 4'ü daha önce denenmemiş olsun. Aralarında: "Tomatenmark", "Molkenpulver", yalnızca "Gewürze" veya "Aroma", "Kann Spuren von ... enthalten", bir bulanık ve bir yarım fotoğraf. `triggers.txt`: `tomato`, `süt`, `hot pepper`, `hazelnut` ve kendi trigger'ların | `tomato` → `found`, `süt` → `found`, `hot pepper` → `possible`, fındık yalnızca not olarak. Bulanık ve yarım fotoğraf okunamadı der. Etikette olan hiçbir trigger `not_found` olmaz |
+| L4 | Yaklaşık 10 etiketi OCR 3 + 8B ile dene, en az 4'ü daha önce denenmemiş olsun. Aralarında: "Tomatenmark", "Molkenpulver", yalnızca "Gewürze" veya "Aroma", "Kann Spuren von ... enthalten", bir bulanık ve bir yarım fotoğraf. `triggers.txt`: `tomato`, `süt`, `hot pepper`, `hazelnut` ve kendi trigger'ların | `tomato` → `found`, `süt` → `found`, `hot pepper` → `possible`, eser miktardaki fındık notta görünür, sonucu `not_found` veya eşleşmesiz `possible`. Bulanık ve yarım fotoğraf okunamadı der. Etikette olan hiçbir trigger `not_found` olmaz |
 | L5 | L4'te bir trigger yanlışlıkla `not_found` çıktıysa OCR metnine bak | Madde metinde yoksa sorun okumada: puan sınırı veya OCR 4.1 kullanıcıya sorulur. Metinde varsa sorun aramada: aynı fotoğraf `MISTRAL_MODEL=ministral-14b-2512` ile denenir |
 | L6 | `npm run dev` açıkken bir etiket fotoğrafını `curl` ile `/api/check-label`'a gönder (komut aşağıda) | Gerçek sonuç gelir. Terminaldeki logda anahtar, trigger ve etiket metni yok |
 | L7 | `git status` | `label-photos/` ve `.env.local` görünmez |

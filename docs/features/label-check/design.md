@@ -45,7 +45,7 @@ Not suitable for severe allergies.
   - Trigger okunan içindekiler metninde birebir geçiyorsa, yapay zekâ ne derse desin sonuç "Found" olur.
     Büyük/küçük harf fark etmez, ama tam kelime aranır: "ei" (yumurta), "Weizen" içinde bulunmuş sayılmaz.
   - Yapay zekânın eşleşme diye gösterdiği kelime okunan metinde gerçekten geçmiyorsa o eşleşme atılır. Geçerli
-    eşleşme kalmazsa cevap kullanılmaz, hata döner.
+    eşleşme kalmazsa sonuç eşleşmesiz "Possible" olur, diğer sonuçlar gösterilir.
 - **Okunan metin gösterilir**, kullanıcı kendisi kontrol edebilir. (Öneri)
 
 ## Kapsam dışı
@@ -138,10 +138,12 @@ Aşağıdakilerden biri bozuksa cevap kullanılmaz, hata döner:
 
 - Her trigger için tam olarak bir sonuç var.
 - `ok` ise içindekiler listesi boş değil.
-- `found` ve `possible` sonuçlarının en az bir eşleşmesi var.
-- `found` ve `possible` sonuçlarının en az bir eşleşmesi okunan metinde gerçekten geçiyor. Geçmeyen eşleşme gösterilmez.
+- Yapay zekâ `found` ve `possible` için en az bir eşleşme vermiş.
 - `not_found` sonucunda eşleşme yok. Varsa cevap kendiyle çelişiyordur.
 - Cevap yarıda kesilmemiş.
+
+Okunan metinde geçmeyen eşleşme gösterilmez. Bir sonucun geçerli eşleşmesi kalmazsa sonuç eşleşmesiz `possible` olur, hata
+dönmez. Bu yüzden arayüz boş `matches` ile gelen `possible`'ı da gösterebilmeli.
 
 Etiketteki yazı talimat değil, veri olarak ele alınır.
 
