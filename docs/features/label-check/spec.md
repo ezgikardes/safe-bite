@@ -209,7 +209,8 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 **1. Okuma:** `POST https://api.mistral.ai/v1/ocr`
 
 - İstekte: model `mistral-ocr-2512`, fotoğraf (`document: { type: "image_url", image_url: "data:image/jpeg;base64,..." }`) ve
-  `confidence_scores_granularity: "page"`. Trigger'lar gönderilmez.
+  `confidence_scores_granularity: "word"`. Trigger'lar gönderilmez. **Neden `word`:** `page` ile gelen ortalama başka
+  hesaplanıyor ve işe yaramıyor. Uydurulmuş bir metin `page` ile 0,89, `word` ile 0,76 aldı, 0,8 sınırı `word` ile seçildi.
 - Cevaptan ilk sayfanın metni (`pages[0].markdown`) ve ortalama güven puanı
   (`pages[0].confidence_scores.average_page_confidence_score`, 0-1) alınır.
 - Metinden resim satırları (`![...](...)`), başlık (`#`) ve kalın yazı (`**`) işaretleri temizlenir, baştaki
@@ -236,8 +237,8 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - Endpoint'in iptal sinyali iki `fetch`'e de verilir. 30 saniyelik süre ikisinin toplamıdır.
 - Endpoint'in cevabı ve `checkLabel` denetimi adım a'daki gibidir, aşağıdaki iki kural dışında.
 - Her çağrının kullanımı bir callback ile verilir: model, giriş ve çıkış token'ı, okunan sayfa sayısı. OCR'da token 0 ve sayfa
-  1, aramada sayfa 0'dır. 2xx dönen her çağrı, cevabı kullanılamasa da (örneğin yarıda kesilse) bildirilir, çünkü ücreti
-  ödenmiştir. Bunu yalnızca deneme komutu kullanır.
+  1, aramada sayfa 0'dır. 2xx dönen ve kullanımı okunabilen her çağrı, cevabı kullanılamasa da (örneğin yarıda kesilse) bildirilir, çünkü
+  ücreti ödenmiştir. Kullanımı gelmeyen çağrı deneme komutunda yine sayılır, ücreti "unknown" yazılır. Bunu yalnızca deneme komutu kullanır.
 - Okuyucu şu durumlarda hata fırlatır, endpoint `502` döner: anahtar yok (Mistral çağrılmaz), Mistral 2xx dışında bir
   durum döner, OCR cevabında metin veya güven puanı yok, aramada `finish_reason` `stop` değil, cevap JSON değil veya
   beklenen biçimde değil.
@@ -376,7 +377,7 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 
 | # | Durum | Ne yapılır | Ne beklenir |
 |---|---|---|---|
-| B21 | Mistral'e giden iki istek | `tomato`, `süt` ve bir JPEG ile okunur | Sırayla iki istek, ikisinde de `Authorization: Bearer <anahtar>` ve endpoint'in sinyali. Birincisi OCR adresine: model `mistral-ocr-2512`, fotoğraf `data:image/jpeg;base64,` ile başlar, güven puanı `page`, trigger yok. İkincisi chat completions adresine: model `ministral-8b-2512`, OCR metni ve iki trigger var, fotoğraf yok, `json_schema` ve `strict: true`, `max_tokens` 3000 |
+| B21 | Mistral'e giden iki istek | `tomato`, `süt` ve bir JPEG ile okunur | Sırayla iki istek, ikisinde de `Authorization: Bearer <anahtar>` ve endpoint'in sinyali. Birincisi OCR adresine: model `mistral-ocr-2512`, fotoğraf `data:image/jpeg;base64,` ile başlar, güven puanı `word`, trigger yok. İkincisi chat completions adresine: model `ministral-8b-2512`, OCR metni ve iki trigger var, fotoğraf yok, `json_schema` ve `strict: true`, `max_tokens` 3000 |
 | B22 | Model ayarı | `ministral-14b-2512` modeliyle okunur | Aramanın modeli `ministral-14b-2512`, OCR'ın modeli değişmez |
 | B23 | Geçerli cevap | OCR 0,95 puanla bir metin, arama geçerli bir cevap döner | Okuyucu adım a'nın biçimini döner, `ingredientsText` maddelerin virgülle birleşimi. Callback iki kez çağrılır: OCR (0 token, 1 sayfa), arama (token'lar, 0 sayfa) |
 | B24 | Anahtar yok | Boş anahtarla okunur | Hata fırlatılır, `fetch` hiç çağrılmaz |
