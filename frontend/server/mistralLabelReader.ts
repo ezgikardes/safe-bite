@@ -1,4 +1,4 @@
-import { normalizeText } from "./text.js";
+import { findWords, normalizeText } from "./text.js";
 import type { LabelReader } from "./types.js";
 
 export const MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions";
@@ -84,11 +84,12 @@ async function post(url: string, apiKey: string, body: unknown, signal: AbortSig
 }
 
 function readPage(answer: OcrAnswer | null): { text: string; confidence: number } {
-  const page = answer?.pages?.[0];
+  const pages = answer?.pages;
+  const page = Array.isArray(pages) && pages.length === 1 ? pages[0] : undefined;
   const markdown = page?.markdown;
   const confidence = page?.confidence_scores?.average_page_confidence_score;
-  if (typeof markdown !== "string" || typeof confidence !== "number") {
-    throw new MistralReaderError("Mistral OCR answer has no text or confidence score");
+  if (typeof markdown !== "string" || typeof confidence !== "number" || !(confidence >= 0 && confidence <= 1)) {
+    throw new MistralReaderError("Mistral OCR answer has no single page with text and a confidence score");
   }
   const text = markdown
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
@@ -102,7 +103,7 @@ function readPage(answer: OcrAnswer | null): { text: string; confidence: number 
 function unreadableReason(text: string, confidence: number) {
   if (text === "") return "no_ingredients";
   if (confidence < MIN_OCR_CONFIDENCE) return "blurry";
-  if (/[,(-]$/.test(text)) return "cut_off";
+  if (/[,(\p{Pd}]$/u.test(text)) return "cut_off";
   return undefined;
 }
 
@@ -130,8 +131,22 @@ function dropRepeats(results: unknown): unknown {
   });
 }
 
+// The items only mark where the list begins and ends, so a skipped or rewritten word stays in the text.
+function cutIngredientsText(text: string, items: string[]): string {
+  let start: number | undefined;
+  let end = 0;
+  for (const item of items) {
+    const found = findWords(text, item, end);
+    if (!found) continue;
+    start ??= found.start;
+    end = found.end;
+  }
+  if (start === undefined) throw new MistralReaderError("No ingredient item is in the OCR text");
+  return text.slice(start, end);
+}
+
 // checkLabel checks the rest of the reading.
-function toReading(content: unknown): unknown {
+function toReading(content: unknown, text: string): unknown {
   const answer = content as { ingredientItems?: unknown; results?: unknown; traces?: unknown; ingredients?: unknown } | null;
   const items = answer?.ingredientItems;
   if (!Array.isArray(items) || !items.every((item) => typeof item === "string")) {
@@ -140,7 +155,7 @@ function toReading(content: unknown): unknown {
   if (items.length === 0) return { status: "unreadable", reason: "no_ingredients" };
   return {
     status: "ok",
-    ingredientsText: items.join(", "),
+    ingredientsText: cutIngredientsText(text, items),
     ingredients: answer?.ingredients,
     results: dropRepeats(answer?.results),
     traces: answer?.traces,
@@ -192,6 +207,6 @@ export function createMistralLabelReader(options: MistralReaderOptions): LabelRe
     if (typeof usage?.prompt_tokens === "number" && typeof usage.completion_tokens === "number") {
       onUsage?.({ model, promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens, pages: 0 });
     }
-    return toReading(parseJson(readContent(answer), "Mistral content is not JSON"));
+    return toReading(parseJson(readContent(answer), "Mistral content is not JSON"), text);
   };
 }

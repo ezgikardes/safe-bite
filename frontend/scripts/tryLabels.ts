@@ -1,11 +1,12 @@
 import { execFile } from "node:child_process";
-import { appendFile, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFileSync } from "node:fs";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { promisify } from "node:util";
-import { checkLabel } from "../server/checkLabel.js";
+import { checkLabel, InvalidReadingError } from "../server/checkLabel.js";
 import { createCheckLabelHandler } from "../server/handler.js";
-import { createMistralLabelReader, DEFAULT_MODEL, type MistralUsage } from "../server/mistralLabelReader.js";
+import { createMistralLabelReader, DEFAULT_MODEL, MistralReaderError, type MistralUsage } from "../server/mistralLabelReader.js";
 import type { LabelReader } from "../server/types.js";
 import { removeExif, uprightRotation } from "./orientation.js";
 import { checkCallLimit, countCalls, CSV_HEADER, estimateCostCents, formatUsageRow } from "./usage.js";
@@ -31,6 +32,18 @@ function formatTotal(cost: number, unknownCalls: number): string {
   return unknownCalls === 0 ? formatCost(cost) : `at least ${formatCost(cost)}, ${unknownCalls} unknown`;
 }
 
+type Call = { model: string; usage?: MistralUsage };
+
+function callCost({ model, usage }: Call): number | "unknown" {
+  return usage ? estimateCostCents(model, usage.promptTokens, usage.completionTokens, usage.pages) : "unknown";
+}
+
+// Other errors may quote the label text or the triggers, so only their name is printed.
+function describeError(error: Error): string {
+  const own = error instanceof MistralReaderError || error instanceof InvalidReadingError;
+  return own ? `${error.name}: ${error.message}` : error.name;
+}
+
 const MAX_SIDE = 1540;
 const CALLS_PER_PHOTO = 2;
 
@@ -39,7 +52,7 @@ function rejectionReason(reading: unknown, triggers: string[]): string | undefin
   try {
     checkLabel(reading, triggers);
   } catch (error) {
-    if (error instanceof Error) return `${error.name}: ${error.message}`;
+    if (error instanceof Error) return describeError(error);
   }
   return undefined;
 }
@@ -93,7 +106,28 @@ export async function main(): Promise<void> {
   }
 
   const csvPath = join(PHOTO_DIR, "usage.csv");
-  const previousCalls = await readFile(csvPath, "utf8").then(countCalls, () => 0);
+  let previousCalls = 0;
+  let csvStart = "";
+  try {
+    previousCalls = countCalls(await readFile(csvPath, "utf8"));
+  } catch (error) {
+    const { code, name } = error as NodeJS.ErrnoException;
+    if (code !== "ENOENT") {
+      console.error(`Stopped without calling Mistral: could not read frontend/${csvPath} (${code ?? name}).`);
+      process.exitCode = 1;
+      return;
+    }
+    csvStart = `${CSV_HEADER}\n`;
+  }
+  try {
+    // Adds the header to a new file. For an old one this only checks that rows can be added.
+    appendFileSync(csvPath, csvStart);
+  } catch (error) {
+    const { code, name } = error as NodeJS.ErrnoException;
+    console.error(`Stopped without calling Mistral: could not write to frontend/${csvPath} (${code ?? name}).`);
+    process.exitCode = 1;
+    return;
+  }
   const limit = checkCallLimit(previousCalls, photos.length * CALLS_PER_PHOTO);
   if (!limit.allowed) {
     console.error(`Stopped without calling Mistral: ${photos.length} photos (${CALLS_PER_PHOTO} calls each) would pass the call limit. ${limit.remaining} calls left.`);
@@ -105,17 +139,36 @@ export async function main(): Promise<void> {
   let totalCalls = 0;
   let totalCost = 0;
   let unknownCalls = 0;
+  let writeError: string | undefined;
   try {
     for (const [index, name] of photos.entries()) {
       console.log(`\n=== ${name} (model ${model}) ===`);
-      const calls: { model: string; usage?: MistralUsage }[] = [];
+      const calls: Call[] = [];
+      // One row per request, also without a usage report, so that the call limit counts it.
+      // Written synchronously as soon as the call ends, so that stopping the command does not lose it.
+      const record = (call: Call) => {
+        const prompt = call.usage?.promptTokens ?? "unknown";
+        const completion = call.usage?.completionTokens ?? "unknown";
+        try {
+          appendFileSync(csvPath, `${formatUsageRow(new Date(), name, call.model, prompt, completion, callCost(call))}\n`);
+        } catch (error) {
+          const { code, name } = error as NodeJS.ErrnoException;
+          writeError = code ?? name;
+          // Ends the reading here, so the second call for this photo is not made.
+          throw error;
+        }
+      };
       let lastError: unknown;
       let answered: { reading: unknown; triggers: string[] } | undefined;
       const mistral = createMistralLabelReader({
         apiKey,
         model,
         onCall: (callModel) => calls.push({ model: callModel }),
-        onUsage: (usage) => (calls[calls.length - 1].usage = usage),
+        onUsage: (usage) => {
+          const call = calls[calls.length - 1];
+          call.usage = usage;
+          record(call);
+        },
       });
       const reader: LabelReader = async (request, signal) => {
         try {
@@ -125,6 +178,8 @@ export async function main(): Promise<void> {
         } catch (error) {
           lastError = error;
           throw error;
+        } finally {
+          calls.filter((call) => !call.usage).forEach(record);
         }
       };
 
@@ -144,6 +199,11 @@ export async function main(): Promise<void> {
         }),
       );
       const body = (await response.json()) as LabelBody;
+      if (writeError) {
+        console.error(`Stopped: could not write to frontend/${csvPath} (${writeError}). The last call is not recorded there. No more calls were made.`);
+        process.exitCode = 1;
+        return;
+      }
 
       if (response.ok) {
         if (body.status === "ok") {
@@ -158,28 +218,21 @@ export async function main(): Promise<void> {
         }
       } else {
         const rejection = response.status === 502 && answered ? rejectionReason(answered.reading, answered.triggers) : undefined;
-        const detail = lastError instanceof Error ? `${lastError.name}: ${lastError.message}` : (rejection ?? body.error?.message ?? "unknown");
+        const detail = lastError instanceof Error ? describeError(lastError) : (rejection ?? body.error?.message ?? "unknown");
         console.log(`Error (HTTP ${response.status}, ${body.error?.code}): ${detail}`);
       }
 
       let photoCost = 0;
       let photoUnknown = 0;
-      // One row per request, also without a usage report, so that the call limit counts it.
       for (const call of calls) {
         const { usage } = call;
         const prompt = usage ? usage.promptTokens : "unknown";
         const completion = usage ? usage.completionTokens : "unknown";
-        const cost = usage ? estimateCostCents(call.model, usage.promptTokens, usage.completionTokens, usage.pages) : "unknown";
+        const cost = callCost(call);
         console.log(`${call.model}: ${prompt} tokens in, ${completion} out, ${usage ? usage.pages : "unknown"} pages. Estimated cost: ${formatCost(cost)}`);
         totalCalls += 1;
         if (cost === "unknown") photoUnknown += 1;
         else photoCost += cost;
-        try {
-          await readFile(csvPath, "utf8");
-        } catch {
-          await writeFile(csvPath, `${CSV_HEADER}\n`);
-        }
-        await appendFile(csvPath, `${formatUsageRow(new Date(), name, call.model, prompt, completion, cost)}\n`);
       }
       console.log(`Photo: ${calls.length} calls, estimated cost ${formatTotal(photoCost, photoUnknown)}`);
       totalCost += photoCost;
