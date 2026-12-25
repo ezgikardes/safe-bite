@@ -139,7 +139,7 @@ describe("Mistral reader", () => {
       "fetch",
       vi.fn(async () =>
         Response.json({
-          choices: [{ message: { content: JSON.stringify(mistralReading) }, finish_reason: "stop" }],
+          choices: [{ message: { content: JSON.stringify({ linesLeavePhoto: false, reading: mistralReading }) }, finish_reason: "stop" }],
           usage: { prompt_tokens: 10, completion_tokens: 10 },
         }),
       ),

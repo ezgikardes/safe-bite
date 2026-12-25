@@ -20,6 +20,11 @@ const reading = {
   traces: [],
 };
 
+// Mistral wraps the reading with the answer to "do ingredient lines leave the photo?".
+function wrapped(value: unknown, linesLeavePhoto: unknown = false) {
+  return JSON.stringify({ linesLeavePhoto, reading: value });
+}
+
 function mistralAnswer(content: string, finishReason = "stop") {
   return Response.json({
     choices: [{ message: { content }, finish_reason: finishReason }],
@@ -27,7 +32,7 @@ function mistralAnswer(content: string, finishReason = "stop") {
   });
 }
 
-function stubFetch(answer: () => Response = () => mistralAnswer(JSON.stringify(reading))) {
+function stubFetch(answer: () => Response = () => mistralAnswer(wrapped(reading))) {
   const fetchMock = vi.fn<typeof fetch>(async () => answer());
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -55,6 +60,11 @@ describe("request", () => {
     expect(text).toContain("süt");
     expect(body.response_format.type).toBe("json_schema");
     expect(body.response_format.json_schema.strict).toBe(true);
+    const { schema } = body.response_format.json_schema;
+    expect(schema.type).toBe("object");
+    expect(Object.keys(schema.properties)).toEqual(["linesLeavePhoto", "reading"]);
+    expect(schema.properties.linesLeavePhoto.type).toBe("boolean");
+    expect([...schema.required].sort()).toEqual(["linesLeavePhoto", "reading"]);
     expect(body.max_tokens).toBe(1500);
     expect(init?.signal).toBe(signal);
   });
@@ -77,6 +87,23 @@ describe("valid answer", () => {
   });
 });
 
+describe("cut off photo", () => {
+  const read = (onUsage?: () => void) =>
+    createMistralLabelReader({ apiKey, onUsage })({ image, triggers }, new AbortController().signal);
+
+  it("B39 answers cut_off when ingredient lines leave the photo", async () => {
+    stubFetch(() => mistralAnswer(wrapped(reading, true)));
+    const onUsage = vi.fn();
+    expect(await read(onUsage)).toEqual({ status: "unreadable", reason: "cut_off" });
+    expect(onUsage).toHaveBeenCalledWith({ promptTokens: 4000, completionTokens: 500 });
+  });
+
+  it("B40 keeps the reason of an already unreadable reading", async () => {
+    stubFetch(() => mistralAnswer(wrapped({ status: "unreadable", reason: "blurry" }, true)));
+    expect(await read()).toEqual({ status: "unreadable", reason: "blurry" });
+  });
+});
+
 describe("failures", () => {
   const read = (readLabel: LabelReader) => readLabel({ image, triggers }, new AbortController().signal);
 
@@ -90,8 +117,10 @@ describe("failures", () => {
     ["status 401", () => new Response(`bad key ${apiKey} tomato`, { status: 401 })],
     ["status 429", () => new Response(`limit ${apiKey} tomato`, { status: 429 })],
     ["status 500", () => new Response(`oops ${apiKey} tomato`, { status: 500 })],
-    ["finish_reason length", () => mistralAnswer(JSON.stringify(reading), "length")],
+    ["finish_reason length", () => mistralAnswer(wrapped(reading), "length")],
     ["content that is not JSON", () => mistralAnswer(`not json tomato ${apiKey}`)],
+    ["a missing linesLeavePhoto", () => mistralAnswer(JSON.stringify({ reading }))],
+    ["linesLeavePhoto given as text", () => mistralAnswer(wrapped(reading, "true"))],
   ])("B25 throws a clean error for %s", async (_name, answer) => {
     stubFetch(answer);
     const error = await read(createMistralLabelReader({ apiKey })).then(
