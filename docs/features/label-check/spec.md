@@ -212,7 +212,8 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
   `confidence_scores_granularity: "page"`. Trigger'lar gönderilmez.
 - Cevaptan ilk sayfanın metni (`pages[0].markdown`) ve ortalama güven puanı
   (`pages[0].confidence_scores.average_page_confidence_score`, 0-1) alınır.
-- Metinden resim satırları (`![...](...)`), başlık (`#`) ve kalın yazı (`**`) işaretleri temizlenir.
+- Metinden resim satırları (`![...](...)`), başlık (`#`) ve kalın yazı (`**`) işaretleri temizlenir, baştaki
+  ve sondaki boşluklar silinir.
 - Aşağıdaki kurallar bu sırayla uygulanır. Biri tutarsa **ikinci çağrı yapılmaz**:
   1. Temizlenen metin boşsa: `unreadable` / `no_ingredients`.
   2. Güven puanı 0,8'den küçükse: `unreadable` / `blurry`. Tam 0,8 geçerlidir.
@@ -225,7 +226,7 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - İstenen cevap: `ingredientItems` (listelerdeki her madde, etiketteki yazımıyla, bütün dillerde, ayrı ayrı), `results`,
   `traces` ve `ingredients` (ilk listenin maddeleri, İngilizce çevirileriyle).
 - Ürün adı, "Frei von Milch" gibi iddialar, eser miktar cümlesi ve saklama bilgisi maddelere girmez.
-- Okuyucu bunu adım a'daki cevap biçimine çevirip `checkLabel`'a verir: `ingredientsText`, maddelerin virgülle
+- Okuyucu bunu adım a'daki cevap biçimine çevirip `checkLabel`'a verir: `ingredientsText`, maddelerin `", "` ile
   birleştirilmiş halidir. `ingredientItems` boşsa sonuç `unreadable` / `no_ingredients` olur.
 - Aynı trigger için aynı `verdict` tekrar gelirse ilki kullanılır. Farklı `verdict` gelirse dokunulmaz, `checkLabel`
   reddeder. **Neden:** denemede model bir trigger'ı iki kez yazdı, doğru cevap bu yüzden atılırdı.
@@ -235,7 +236,8 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - Endpoint'in iptal sinyali iki `fetch`'e de verilir. 30 saniyelik süre ikisinin toplamıdır.
 - Endpoint'in cevabı ve `checkLabel` denetimi adım a'daki gibidir, aşağıdaki iki kural dışında.
 - Her çağrının kullanımı bir callback ile verilir: model, giriş ve çıkış token'ı, okunan sayfa sayısı. OCR'da token 0 ve sayfa
-  1, aramada sayfa 0'dır. Bunu yalnızca deneme komutu kullanır.
+  1, aramada sayfa 0'dır. 2xx dönen her çağrı, cevabı kullanılamasa da (örneğin yarıda kesilse) bildirilir, çünkü ücreti
+  ödenmiştir. Bunu yalnızca deneme komutu kullanır.
 - Okuyucu şu durumlarda hata fırlatır, endpoint `502` döner: anahtar yok (Mistral çağrılmaz), Mistral 2xx dışında bir
   durum döner, OCR cevabında metin veya güven puanı yok, aramada `finish_reason` `stop` değil, cevap JSON değil veya
   beklenen biçimde değil.
@@ -440,7 +442,7 @@ EXIF'siz JPEG'i döner:
 
 | # | Yap | Gör |
 |---|---|---|
-| L3 | `label-photos/` içine bir net etiket koy, `npm run try-labels` | Sonuç, token sayıları ve ücret görünür. `usage.csv`'de bir satır. Şemalı cevap fotoğrafla çalışır |
+| L3 | `label-photos/` içine bir net etiket koy, `npm run try-labels` | Sonuç, iki çağrının kullanımı ve ücret görünür. `usage.csv`'de iki yeni satır |
 | L4 | Yaklaşık 10 etiketi OCR 3 + 8B ile dene, en az 4'ü daha önce denenmemiş olsun. Aralarında: "Tomatenmark", "Molkenpulver", yalnızca "Gewürze" veya "Aroma", "Kann Spuren von ... enthalten", bir bulanık ve bir yarım fotoğraf. `triggers.txt`: `tomato`, `süt`, `hot pepper`, `hazelnut` ve kendi trigger'ların | `tomato` → `found`, `süt` → `found`, `hot pepper` → `possible`, fındık yalnızca not olarak. Bulanık ve yarım fotoğraf okunamadı der. Etikette olan hiçbir trigger `not_found` olmaz |
 | L5 | L4'te bir trigger yanlışlıkla `not_found` çıktıysa OCR metnine bak | Madde metinde yoksa sorun okumada: puan sınırı veya OCR 4.1 kullanıcıya sorulur. Metinde varsa sorun aramada: aynı fotoğraf `MISTRAL_MODEL=ministral-14b-2512` ile denenir |
 | L6 | `npm run dev` açıkken bir etiket fotoğrafını `curl` ile `/api/check-label`'a gönder (komut aşağıda) | Gerçek sonuç gelir. Terminaldeki logda anahtar, trigger ve etiket metni yok |
