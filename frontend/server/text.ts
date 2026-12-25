@@ -10,9 +10,20 @@ export function normalizeText(text: string): string {
     .trim();
 }
 
+// Labels split words at the end of a line ("getrockne- te"). Both expect normalized text.
+function joinHyphenated(text: string): string {
+  return text.replace(/(?<=\p{L})- ?(?=\p{L})/gu, "");
+}
+
+function joinSplitWords(text: string): string {
+  return text.replace(/(?<=\p{L})- (?=\p{L})/gu, "");
+}
+
 export function containsText(text: string, part: string): boolean {
+  const normalizedText = normalizeText(text);
   const normalizedPart = normalizeText(part);
-  return normalizedPart !== "" && normalizeText(text).includes(normalizedPart);
+  if (normalizedPart === "") return false;
+  return normalizedText.includes(normalizedPart) || joinHyphenated(normalizedText).includes(joinHyphenated(normalizedPart));
 }
 
 export function containsWord(text: string, word: string): boolean {
@@ -21,5 +32,6 @@ export function containsWord(text: string, word: string): boolean {
 
   const escapedWord = normalizedWord.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
   const wholeWord = new RegExp(`(?<![\\p{L}\\p{N}])${escapedWord}(?![\\p{L}\\p{N}])`, "u");
-  return wholeWord.test(normalizeText(text));
+  const normalizedText = normalizeText(text);
+  return wholeWord.test(normalizedText) || wholeWord.test(joinSplitWords(normalizedText));
 }

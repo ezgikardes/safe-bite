@@ -45,7 +45,9 @@ export function checkLabel(reading: unknown, triggers: string[]): LabelResult {
     if ((result.verdict === "not_found") !== (result.matches.length === 0)) {
       throw new InvalidReadingError("A verdict does not fit its matches");
     }
-    if (!result.matches.every((match) => containsText(label.ingredientsText, match.original))) {
+    // Quotes that are not on the label are dropped, but a found or possible verdict needs at least one that is.
+    const matches = result.matches.filter((match) => containsText(label.ingredientsText, match.original));
+    if (result.verdict !== "not_found" && matches.length === 0) {
       throw new InvalidReadingError("A match is not in the label text");
     }
     // A trigger written on the label is always found, whatever the AI said.
@@ -58,9 +60,9 @@ export function checkLabel(reading: unknown, triggers: string[]): LabelResult {
         english: ingredient?.english ?? trigger,
         reason: "Written on the label",
       };
-      return { trigger, verdict: "found" as const, matches: [match, ...result.matches] };
+      return { trigger, verdict: "found" as const, matches: [match, ...matches] };
     }
-    return { ...result, trigger };
+    return { ...result, trigger, matches };
   });
 
   return { ...label, results };

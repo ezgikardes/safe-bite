@@ -3,6 +3,7 @@ import { appendFile, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/p
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { promisify } from "node:util";
+import { checkLabel } from "../server/checkLabel.js";
 import { createCheckLabelHandler } from "../server/handler.js";
 import { createMistralLabelReader, DEFAULT_MODEL, type MistralUsage } from "../server/mistralLabelReader.js";
 import type { LabelReader } from "../server/types.js";
@@ -26,6 +27,16 @@ function formatCost(cost: number | "unknown"): string {
 }
 
 const MAX_SIDE = 1540;
+
+// The handler hides why it rejected an answer, so the same answer is checked again to get the reason.
+function rejectionReason(reading: unknown, triggers: string[]): string | undefined {
+  try {
+    checkLabel(reading, triggers);
+  } catch (error) {
+    if (error instanceof Error) return `${error.name}: ${error.message}`;
+  }
+  return undefined;
+}
 
 async function longSide(photo: string): Promise<number> {
   const { stdout } = await run("sips", ["-g", "pixelWidth", "-g", "pixelHeight", photo]);
@@ -90,12 +101,15 @@ export async function main(): Promise<void> {
       console.log(`\n=== ${name} (model ${model}) ===`);
       let usage: MistralUsage | undefined;
       let lastError: unknown;
+      let answered: { reading: unknown; triggers: string[] } | undefined;
       let called = false;
       const mistral = createMistralLabelReader({ apiKey, model, onUsage: (value) => (usage = value) });
       const reader: LabelReader = async (request, signal) => {
         called = true;
         try {
-          return await mistral(request, signal);
+          const reading = await mistral(request, signal);
+          answered = { reading, triggers: request.triggers };
+          return reading;
         } catch (error) {
           lastError = error;
           throw error;
@@ -131,7 +145,8 @@ export async function main(): Promise<void> {
           console.log(`Unreadable: ${body.reason}`);
         }
       } else {
-        const detail = lastError instanceof Error ? `${lastError.name}: ${lastError.message}` : (body.error?.message ?? "unknown");
+        const rejection = response.status === 502 && answered ? rejectionReason(answered.reading, answered.triggers) : undefined;
+        const detail = lastError instanceof Error ? `${lastError.name}: ${lastError.message}` : (rejection ?? body.error?.message ?? "unknown");
         console.log(`Error (HTTP ${response.status}, ${body.error?.code}): ${detail}`);
       }
 
