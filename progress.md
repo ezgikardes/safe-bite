@@ -32,6 +32,7 @@ Adım a'nın kaydı git geçmişinde (`loop-start-1a`).
 | L3-1 | L3'te bulundu, spec'e uyan düzeltme (testi yok) | `mistralLabelReader.ts`: talimat bölünen kelimeler, eser miktar cümlesi ve `found`/`possible` ayrımı için netleştirildi. `scripts/tryLabels.ts`: cevap reddedilince nedeni yazılıyor | 66/66, build ve lint geçti. Etkisi ancak gerçek çağrıda görülür |
 | L3-2 | L3'te bulundu: `split words` (B31-B32), `split words on the label` (B33-B34) | `server/text.ts`: karşılaştırma, satır sonunda bölünen kelimeyi birleşik haliyle aynı sayıyor. Başlangıç etiketi `loop-start-1b2` | 75/75, build ve lint geçti |
 | L3-3 | L3'te bulundu: varsayılan model (B21-B22), `quotes that are not on the label` (B35-B36) | `mistralLabelReader.ts`: varsayılan model 8B, talimatta "içeren madde de `found`". `server/checkLabel.ts`: etikette olmayan eşleşme atılıyor, geçerli eşleşme kalmazsa cevap reddediliyor. Başlangıç etiketi `loop-start-1b3` | 77/77, build ve lint geçti. L3 8B ile 3 denemede 3 kez doğru |
+| L4-1 | L4 sırasında kullanıcı onayıyla (B30) | `scripts/usage.ts`: çağrı sınırı 38'den 100'e çıktı. Başlangıç etiketi `loop-start-1b4` | 77/77, build ve lint geçti |
 
 ## Kararlar
 

@@ -1,4 +1,4 @@
-export const CALL_LIMIT = 38;
+export const CALL_LIMIT = 100;
 
 // Dollars per 1 million tokens, same price for input and output.
 const PRICE_PER_MILLION_USD: Record<string, number> = {
