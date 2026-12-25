@@ -125,36 +125,64 @@ describe("Mistral reader", () => {
     return createCheckLabelHandler(createMistralLabelReader({ apiKey }));
   }
 
-  function send() {
+  function send(triggers = ["tomato"]) {
     const request = new Request("http://localhost/api/check-label", {
       method: "POST",
-      body: JSON.stringify({ image, triggers: ["tomato"] }),
+      body: JSON.stringify({ image, triggers }),
     });
     return readWithMistral()(request);
   }
 
-  it("B26 turns a word written on the label into found", async () => {
+  function stubMistral(markdown: string, answer: unknown) {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (input) => {
         if (input === "https://api.mistral.ai/v1/ocr") {
           return Response.json({
-            pages: [{ index: 0, markdown: "Tomato, Salt", confidence_scores: { average_page_confidence_score: 0.95 } }],
+            pages: [{ index: 0, markdown, confidence_scores: { average_page_confidence_score: 0.95 } }],
             model: "mistral-ocr-2512",
             usage_info: { pages_processed: 1 },
           });
         }
         return Response.json({
-          choices: [{ message: { content: JSON.stringify(searchAnswer) }, finish_reason: "stop" }],
+          choices: [{ message: { content: JSON.stringify(answer) }, finish_reason: "stop" }],
           usage: { prompt_tokens: 10, completion_tokens: 10 },
         });
       }),
     );
+  }
+
+  it("B26 turns a word written on the label into found", async () => {
+    stubMistral("Tomato, Salt", searchAnswer);
     const response = await send();
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       status: "ok",
       results: [{ trigger: "tomato", verdict: "found" }],
+    });
+  });
+
+  it("B46 finds a word written on the label when the model skips its ingredient", async () => {
+    stubMistral("Lezzetli Kekler. Zutaten: Weizenmehl, Milch, Salz. Frei von Soja.", {
+      ingredientItems: ["Weizenmehl", "Salz"],
+      results: [
+        { trigger: "Milch", verdict: "not_found", matches: [] },
+        { trigger: "Soja", verdict: "not_found", matches: [] },
+      ],
+      traces: [],
+      ingredients: [
+        { original: "Weizenmehl", english: "wheat flour" },
+        { original: "Salz", english: "salt" },
+      ],
+    });
+    const response = await send(["Milch", "Soja"]);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: "ok",
+      results: [
+        { trigger: "Milch", verdict: "found", matches: [{ reason: "Written on the label" }] },
+        { trigger: "Soja", verdict: "not_found", matches: [] },
+      ],
     });
   });
 

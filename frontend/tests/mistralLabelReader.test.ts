@@ -8,7 +8,8 @@ const CHAT_URL = "https://api.mistral.ai/v1/chat/completions";
 const apiKey = "sk-test-key-12345";
 const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString("base64");
 const triggers = ["tomato", "süt"];
-const labelText = "Zutaten: Weizenmehl, Tomatenmark, Salz";
+const labelText =
+  "Tomatensoße. Zutaten: Weizenmehl, Tomatenmark. Ingrédients: farine de blé, concentré de tomate. Kühl lagern.";
 
 const ingredients = [
   { original: "Weizenmehl", english: "wheat flour" },
@@ -31,7 +32,8 @@ const searchAnswer = {
 
 const reading = {
   status: "ok",
-  ingredientsText: "Weizenmehl, Tomatenmark, farine de blé, concentré de tomate",
+  // Cut out of the OCR text: from the first item to the end of the last one.
+  ingredientsText: "Weizenmehl, Tomatenmark. Ingrédients: farine de blé, concentré de tomate",
   ingredients,
   results: [tomato, milk],
   traces: ["nuts"],
@@ -152,6 +154,8 @@ describe("unreadable photo", () => {
     ["text ending with an open parenthesis", "Zutaten: Weizenmehl, Gewürze (", 0.95, "cut_off"],
     ["empty text and a score of 0.5", "", 0.5, "no_ingredients"],
     ["text ending with a comma and a score of 0.5", "Zutaten: Weizenmehl, Salz,", 0.5, "blurry"],
+    ["text ending with an en dash", "Zutaten: Weizenmehl, Toma\u2013", 0.95, "cut_off"],
+    ["text ending with a U+2010 hyphen", "Zutaten: Weizenmehl, Toma\u2010", 0.95, "cut_off"],
   ])("B39 stops after OCR for %s", async (_name, markdown, score, reason) => {
     const fetchMock = stubFetch({ ocr: () => ocrAnswer(markdown, score) });
     const onUsage = vi.fn();
@@ -169,6 +173,43 @@ describe("unreadable photo", () => {
   it("B41 answers no_ingredients when the label has no list", async () => {
     stubFetch({ chat: () => chatAnswer(JSON.stringify({ ...searchAnswer, ingredientItems: [], ingredients: [] })) });
     expect(await read()).toEqual({ status: "unreadable", reason: "no_ingredients" });
+  });
+});
+
+describe("ingredient text", () => {
+  const cakes = "Lezzetli Kekler. Zutaten: Weizenmehl, Milch, Salz. Frei von Soja.";
+
+  it.each<[string, string, string[], string]>([
+    ["a skipped middle item", cakes, ["Weizenmehl", "Salz"], "Weizenmehl, Milch, Salz"],
+    ["an invented item and another letter case", cakes, ["weizenmehl", "Kakao", "SALZ"], "Weizenmehl, Milch, Salz"],
+    ["a repeated item", "Zucker, Milch, Zucker", ["Zucker", "Zucker"], "Zucker, Milch, Zucker"],
+    ["an item inside a longer word", "Haferdrink. Zutaten: Wasser, Hafer, Salz.", ["Hafer", "Salz"], "Hafer, Salz"],
+    [
+      "a word split at a line end",
+      "Mehl, Speisefett-\nsäuren. Kühl lagern.",
+      ["Mehl", "Speisefettsäuren"],
+      "Mehl, Speisefett-\nsäuren",
+    ],
+  ])("B44 cuts the ingredient text out of the OCR text with %s", async (_name, markdown, ingredientItems, expected) => {
+    stubFetch({
+      ocr: () => ocrAnswer(markdown),
+      chat: () => chatAnswer(JSON.stringify({ ...searchAnswer, ingredientItems })),
+    });
+    expect(await read()).toMatchObject({ status: "ok", ingredientsText: expected });
+  });
+
+  it("B45 throws a clean error when no item is in the text", async () => {
+    const fetchMock = stubFetch({
+      chat: () => chatAnswer(JSON.stringify({ ...searchAnswer, ingredientItems: ["Kakao", "Honig"] })),
+    });
+    const error = await read().then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(Error);
+    const { name, message } = error as Error;
+    expect(`${name} ${message}`).not.toMatch(/sk-test-key-12345|tomat|süt|Weizen|Zutaten|farine|lagern/i);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -210,6 +251,11 @@ describe("failures", () => {
   const errorStatus = (status: number) => () => new Response(`error ${secret}`, { status });
   const pagesAnswer = (pages: unknown[]) => () =>
     Response.json({ pages, model: "mistral-ocr-2512", usage_info: { pages_processed: 1 } });
+  const scoredPage = (index: number, score: number) => ({
+    index,
+    markdown: labelText,
+    confidence_scores: { average_page_confidence_score: score },
+  });
   // JSON.parse quotes the first characters of the body in its message, so the body starts with label text.
   const notJson = `Weizenmehl tomato ${apiKey}`;
   // The search was answered with 2xx, so it is paid for and reported even though it is cut off.
@@ -226,7 +272,9 @@ describe("failures", () => {
     ["OCR status 500", { ocr: errorStatus(500) }, 1],
     ["an OCR answer that is not JSON", { ocr: () => new Response(notJson) }, 1],
     ["an OCR answer without a page", { ocr: pagesAnswer([]) }, 1],
+    ["an OCR answer with two pages", { ocr: pagesAnswer([scoredPage(0, 0.95), scoredPage(1, 0.95)]) }, 1],
     ["an OCR answer without a confidence score", { ocr: pagesAnswer([{ index: 0, markdown: labelText }]) }, 1],
+    ["an OCR answer with a confidence score of 43", { ocr: pagesAnswer([scoredPage(0, 43)]) }, 1],
     ["search status 500", { chat: errorStatus(500) }, 2],
     ["finish_reason length", { chat: () => chatAnswer(JSON.stringify(searchAnswer), "length") }, 2, bothCalls],
     ["search content that is not JSON", { chat: () => chatAnswer(notJson) }, 2],
