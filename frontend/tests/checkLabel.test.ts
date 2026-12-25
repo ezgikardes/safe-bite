@@ -96,3 +96,29 @@ describe("invalid readings", () => {
     expect(() => checkLabel(answer, ["tomato"])).toThrow(InvalidReadingError);
   });
 });
+
+describe("split words on the label", () => {
+  it("B33 accepts a match that joins a split word and keeps the label text", () => {
+    const ingredientsText = "Sonnenblumenöl, getrockne- te Tomaten*, Salz";
+    const match = { original: "getrocknete Tomaten*", english: "dried tomatoes", reason: "Made from tomatoes" };
+    const answer = reading([{ trigger: "tomato", verdict: "found", matches: [match] }], {
+      ingredientsText,
+      ingredients: [{ original: "getrocknete Tomaten*", english: "dried tomatoes" }],
+    });
+    expect(checkLabel(answer, ["tomato"])).toMatchObject({
+      status: "ok",
+      ingredientsText,
+      results: [{ trigger: "tomato", verdict: "found", matches: [match] }],
+    });
+  });
+
+  it("B34 finds a split word that the AI missed", () => {
+    const answer = reading([notFound("Paprikapulver")], {
+      ingredientsText: "Salz, Paprika- pulver scharf",
+      ingredients: [{ original: "Salz", english: "salt" }],
+    });
+    expect(checkLabel(answer, ["Paprikapulver"])).toMatchObject({
+      results: [{ trigger: "Paprikapulver", verdict: "found", matches: [{ reason: "Written on the label" }] }],
+    });
+  });
+});

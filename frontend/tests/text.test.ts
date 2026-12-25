@@ -37,3 +37,22 @@ describe("containsText", () => {
     expect(containsText("Weizenmehl", "  ")).toBe(false);
   });
 });
+
+describe("split words", () => {
+  it.each([
+    ["getrockne- te Tomaten", "getrocknete Tomaten", true],
+    ["Panier- mehl", "Panier-mehl", true],
+    ["Obst- und Gemüsepulver", "Obst- und Gemüsepulver", true],
+    ["getrockne- te Tomaten", "getrocknete Paprika", false],
+  ])("B31 looks for a match in split text: %j contains %j", (text, part, expected) => {
+    expect(containsText(text, part)).toBe(expected);
+  });
+
+  it.each([
+    ["Paprika- pulver", "Paprikapulver", true],
+    ["Paprika- pulver", "Paprika", true],
+    ["Kokos- nussöl", "Kokosnuss", false],
+  ])("B32 looks for a word in split text: %j has %j", (text, word, expected) => {
+    expect(containsWord(text, word)).toBe(expected);
+  });
+});
