@@ -71,6 +71,13 @@ Kullanıcı iki yerde devreye girer: başta spec'i onaylar, sonda dener ve merge
 **Kullanıcıyla birlikte**
 
 11. **Elle deneme ve merge:** Kullanıcı L satırlarını dener. → **Kullanıcı merge'e karar verir**
+    Bir L satırı beklenen sonucu vermezse:
+    - Main agent önce nedenini bulur ve kullanıcıya anlatır. Neden bulunmadan düzeltme yapılmaz.
+    - Spec'e uyan düzeltme sorulmadan yapılır. Örnek: yapay zekâ talimatının ince ayarı.
+    - Yeni davranış gerektiren düzeltme için önce spec'e satır eklenir ve kullanıcı onaylar. Sonra her zamanki sıra
+      işler: test, `verifier`, kod.
+    - Düzeltme aynı pull request'e girer. `verifier` son kontrolü yeniden yapar, başarısız olan L satırı tekrar denenir.
+
     Sonra karşılanan kriterler işaretlenir ve `docs/mvp.md` tablosu güncellenir. Issue, story'nin son adımı merge
     edilince kapatılır.
 
