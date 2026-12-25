@@ -62,9 +62,9 @@ Başarısızlık sayılacak şey: okunamayan veya belirsiz bir etikete "Not foun
 
 | Yol | Artısı | Eksisi |
 |---|---|---|
-| **1. Node.js + TypeScript ile küçük bir fonksiyon (seçildi)** | Frontend ile aynı dil ve aynı deploy, sunucu bakımı yok | Platformun süre ve boyut sınırları |
+| **1. Node.js + TypeScript ile küçük bir fonksiyon (seçildi, 2026-12-25'ten beri 3 ile birlikte)** | Frontend ile aynı dil ve aynı deploy, sunucu bakımı yok | Platformun süre ve boyut sınırları |
 | 2. Ayrı Spring Boot sunucusu | Java pratiği, büyük özelliklere hazır | Tek iş için fazla kurulum ve barındırma |
-| 3. Önce OCR, sonra yapay zekâ | Adımlar ayrı test edilir | İki servis, okuma hatası sonraki adıma taşınır |
+| 3. Önce OCR, sonra yapay zekâ (adım b'de eklendi) | Adımlar ayrı test edilir, okuma için güven puanı var | İki çağrı, okuma hatası sonraki adıma taşınır |
 
 **Barındırma: Vercel.** Ücretsiz planda günde 100 deploy var. Netlify'ın kredili ücretsiz planında ayda yaklaşık
 20 canlı deploy yapılabiliyor ve kredi bitince siteler kapanıyor. Vercel'in ücretsiz planı sadece kişisel,
@@ -147,8 +147,9 @@ Etiketteki yazı talimat değil, veri olarak ele alınır.
 
 ### Model ve ücret
 
-- **Karar (2026-12-25, adım b):** varsayılan model `ministral-8b-2512`. 3B, ilk gerçek etikette bir içindekiler maddesini
-  hiç okumadı. 8B ile çağrı başına yaklaşık 0,055 sent. Aşağıdakiler ilk değerlendirmedir.
+- **Karar (2026-12-25, adım b):** fotoğrafı Mistral OCR 3 (`mistral-ocr-2512`) okur, `ministral-8b-2512` metinde trigger'ları
+  arar. Fotoğrafı tek başına okuyan 8B ve 14B gerçek bir etikette maddeleri atladı. Etiket başına yaklaşık 0,22 sent.
+  Ayrıntı `spec.md` adım b'de. Aşağıdakiler ilk değerlendirmedir.
 - **Mistral'in fotoğraf okuyabilen en ucuz modeli:** Ministral 3 3B (`ministral-3b-2512`).
   1 milyon token için giriş ve çıkış 0,10 dolar ([fiyatlar](https://docs.mistral.ai/inference/pricing)).
 - Fotoğraf başına tahmin: **yaklaşık 0,05 sent (ABD doları)**, yani 1000 fotoğraf yaklaşık 50 sent.
