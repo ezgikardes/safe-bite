@@ -48,6 +48,7 @@ BE:
 FE:
 - Adım c: Scan sayfasında fotoğraf seçilir, her trigger için `Found`, `Possible` veya `Not found` görünür.
   Barkod tarayıcı ve `html5-qrcode` burada kaldırılır.
+  Fotoğraf gönderilmeden önce tarayıcıda dik çevrilir: yan giden fotoğrafta model metni okuyamıyor veya uyduruyor.
 - Başka her cevapta tek ve basit bir mesaj görünür. 1.3 ve 1.4 bu mesajı yararlı hale getirir.
 
 **Kabul kriterleri**

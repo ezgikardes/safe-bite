@@ -274,6 +274,10 @@ frontend/label-photos/        ← git'e girmez (.gitignore'a eklenir)
 
 - Her fotoğraf macOS'taki `sips` ile JPEG'e çevrilir ve uzun kenarı 1540 piksel olacak şekilde küçültülür. Adım c'de
   tarayıcı da aynısını yapar. Asıl fotoğraflar değişmez.
+- **Fotoğraf dik gönderilir.** Telefon dikey fotoğrafı yan kaydeder ve EXIF'e yön notu yazar. Komut JPEG'deki nota göre
+  pikselleri çevirir, sonra EXIF'i siler (`frontend/scripts/orientation.ts`). Böylece fotoğraf ikinci kez çevrilmez ve
+  konum bilgisi gönderilmez. Not yoksa veya okunamıyorsa fotoğraf çevrilmez. **Neden:** L4'te yan giden fotoğraflarda 8B
+  "bulanık" dedi veya metin uydurdu, aynı fotoğraf dik gidince okudu.
 - Fotoğraf, adım a'daki endpoint mantığından ve Mistral okuyucusundan geçer. Yani denetimler de çalışır.
 - Model `MISTRAL_MODEL` ile seçilir: `MISTRAL_MODEL=ministral-14b-2512 npm run try-labels`.
 - Her fotoğraf için ekrana yazılır: dosya adı, model, her trigger'ın sonucu ve eşleşmeleri, eser miktar notu, okunan
@@ -372,6 +376,15 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 |---|---|---|---|
 | B35 | Geçerli eşleşmenin yanında etikette olmayan alıntı | `hot pepper` `possible`: "Gewürze" ve "Gewürze (Chili, ...)"; `tomato` `found`: "Tomatenmark" | Reddedilmez. `hot pepper` `possible` ve yalnızca "Gewürze" eşleşmesi, `tomato` değişmez |
 | B36 | `not_found` yanında etikette olmayan alıntı | `tomato` `not_found`, eşleşme "Ketchup" | Cevap reddedilir |
+
+**Deneme komutu, `frontend/tests/orientation.test.ts`** (gerçek kod, elle kurulmuş JPEG baytları, `describe("photo orientation")`).
+`uprightRotation(jpeg: Uint8Array): 0 | 90 | 180 | 270` saat yönünde kaç derece çevrileceğini, `removeExif(jpeg: Uint8Array): Uint8Array`
+EXIF'siz JPEG'i döner:
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B37 | Yön notu (6 örnek) | EXIF yönü 1, 3, 6, 8; EXIF yok; EXIF bozuk (yarıda kesilmiş). Hem `MM` hem `II` bayt sırası denenir | Sırayla 0, 180, 90, 270, 0, 0. Hata fırlatılmaz |
+| B38 | EXIF silinir | EXIF'li bir JPEG ve EXIF'siz bir JPEG | EXIF'lide yalnızca EXIF bölümü gider, kalan baytlar aynı. EXIF'siz olan değişmez |
 
 **Elle** (`frontend/` içinde, `.env.local` hazırken):
 
