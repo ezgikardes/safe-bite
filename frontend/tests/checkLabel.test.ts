@@ -88,10 +88,6 @@ describe("invalid readings", () => {
     ["found without a match", reading([{ trigger: "tomato", verdict: "found", matches: [] }])],
     ["possible without a match", reading([{ trigger: "tomato", verdict: "possible", matches: [] }])],
     ["not_found with a match", reading([{ trigger: "tomato", verdict: "not_found", matches: [tomatoMatch] }])],
-    [
-      "a match that is not on the label",
-      reading([{ trigger: "tomato", verdict: "found", matches: [{ ...tomatoMatch, original: "Ketchup" }] }]),
-    ],
   ])("B12 rejects %s", (_name, answer) => {
     expect(() => checkLabel(answer, ["tomato"])).toThrow(InvalidReadingError);
   });
@@ -143,5 +139,34 @@ describe("quotes that are not on the label", () => {
     const match = { ...tomatoMatch, original: "Ketchup" };
     const answer = reading([{ trigger: "tomato", verdict: "not_found", matches: [match] }]);
     expect(() => checkLabel(answer, ["tomato"])).toThrow(InvalidReadingError);
+  });
+
+  it.each(["possible", "found"])("B47 returns possible without matches when no quote of %s is on the label", (verdict) => {
+    const traceMatch = {
+      original: "Kann Spuren von Haselnüssen enthalten",
+      english: "may contain traces of hazelnuts",
+      reason: "Mentions hazelnuts",
+    };
+    const tomato = { trigger: "tomato", verdict: "found", matches: [tomatoMatch] };
+    const answer = reading([{ trigger: "hazelnut", verdict, matches: [traceMatch] }, tomato], {
+      traces: ["hazelnut"],
+    });
+    expect(checkLabel(answer, ["hazelnut", "tomato"])).toEqual(
+      reading([{ trigger: "hazelnut", verdict: "possible", matches: [] }, tomato], { traces: ["hazelnut"] }),
+    );
+  });
+
+  it.each(["possible", "found"])("B48 finds a written trigger when no quote of %s is on the label", (verdict) => {
+    const match = { ...tomatoMatch, original: "Ketchup" };
+    const answer = reading([{ trigger: "zucker", verdict, matches: [match] }]);
+    expect(checkLabel(answer, ["zucker"])).toMatchObject({
+      results: [
+        {
+          trigger: "zucker",
+          verdict: "found",
+          matches: [{ original: "Zucker", english: "sugar", reason: "Written on the label" }],
+        },
+      ],
+    });
   });
 });
