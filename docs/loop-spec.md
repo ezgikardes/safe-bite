@@ -1,8 +1,8 @@
 # Loop spec: etiket fotoğrafında trigger kontrolü
 
 **Story:** 1.1, adım a (`docs/mvp.md`). Sonraki işlerde "Hedef" ve "Değişebilecek dosyalar" bölümlerinin yerine
-plandakiler geçer, diğer kurallar aynı kalır.
-**Tasarım:** `docs/superpowers/specs/2026-12-20-label-photo-check-design.md`
+spec'teki story metni ve "Döngüde değişebilecek dosyalar" bölümü geçer, diğer kurallar aynı kalır.
+**Tasarım:** `docs/features/label-check/design.md`
 **Teknoloji:** Node.js + TypeScript, `frontend/` içinde
 
 ## Hedef
@@ -18,7 +18,7 @@ dönmez. Bu döngüde yapay zekâ cevabı sahtedir.
 - Testler yazılmış, `verifier` tarafından spec ile karşılaştırılmış (PASS) ve commit edilmiştir.
 - Testler sahte yapay zekâ cevabı kullanır. Böylece ücretsizdir ve her seferinde aynı sonucu verir.
 - `npm test` bütün testleri bir kez çalıştırıp biter.
-- Her şey commit edilmiştir (`.vscode/` hariç) ve başlangıç, plandaki etiketle işaretlenmiştir.
+- Her şey commit edilmiştir (`.vscode/` hariç) ve başlangıç, başlangıç etiketiyle işaretlenmiştir.
   Örnek: `git tag loop-start-1a`.
 
 ## Bir tur
@@ -41,7 +41,8 @@ dönmez. Bu döngüde yapay zekâ cevabı sahtedir.
 
 ## Tur sınırı
 
-- En fazla **10 tur**. FAIL gelince sayaç sıfırlanmaz.
+- En fazla **test grubu sayısı + 3** tur. Örneğin 8 grup varsa 11 tur. Sınır, döngü başlamadan `progress.md`'ye
+  yazılır. FAIL gelince sayaç sıfırlanmaz.
 - Aynı test grubu aynı nedenle **3 tur üst üste** kalırsa daha erken durulur.
 - Durulunca neyin çalıştığı, neyin kaldığı ve nelerin denendiği yazılır.
 

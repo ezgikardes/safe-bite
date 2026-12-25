@@ -5,10 +5,10 @@ trigger'ının üründe olup olmadığını görür.
 
 # Story 1.1: Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür
 
-Issue: #1 · Tasarım: `docs/superpowers/specs/2026-12-20-label-photo-check-design.md` ·
-Plan (adım a): `docs/superpowers/plans/2026-12-20-label-check-step1-fake-backend.md`
+Issue: #1 · Tasarım: `docs/features/label-check/design.md`
 
-**Bu bölüm yalnızca adım a'yı kapsar:** sahte yapay zekâ cevabıyla çalışan backend. Ekranda yeni bir şey görünmez.
+**Bu bölüm adım a'yı kapsar:** sahte yapay zekâ cevabıyla çalışan backend. Ekranda yeni bir şey görünmez.
+Adım b, dosyanın sonundaki "Adım b" bölümündedir.
 Endpoint bir fotoğraf ve trigger listesi alır, yapay zekâ cevabını denetler ve her trigger için bir sonuç döner.
 Gerçek okuma (adım b) ve ekran (adım c) başlamadan önce buraya eklenir, kontrol numaraları kaldığı yerden devam eder.
 
@@ -86,7 +86,9 @@ Etiket okunamadıysa yalnızca nedeni vardır, sonuç yoktur.
 - Okunamayan etiket veya hata hiçbir zaman `not_found` olarak dönmez.
 - İçindekiler metninde tam kelime olarak geçen trigger her zaman `found` olur.
 - Gösterilen her eşleşme okunan metinde gerçekten geçer.
-- Eser miktar uyarısı hiçbir sonucu değiştirmez.
+- Eser miktar uyarısı hiçbir sonucu değiştirmez. **İstisna (adım b'de görüldü):** model uyarı cümlesini içindekiler
+  metnine karıştırırsa, orada geçen trigger fazladan `found` çıkabilir. Model yalnızca uyarıda geçen trigger'a `found` veya
+  `possible` derse sonuç `possible` olur. Hiçbir zaman fazladan `not_found` çıkmaz.
 - Fotoğraf, trigger'lar ve etiket metni loglara yazılmaz. `502` ve `504` için yalnızca hata kodu ve hatanın türü yazılır.
 
 ## Hata durumları
@@ -103,7 +105,7 @@ Kullanıcının bu durumlarda ne gördüğü adım c'de eklenir.
 ## Kontroller
 
 Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (`it.each`) örnek sayısı yazar. Toplam 20 satır,
-46 örnek.
+45 örnek.
 
 **Backend, `frontend/tests/text.test.ts`** (gerçek metin karşılaştırma, sahte bir şey yok):
 
@@ -125,7 +127,7 @@ Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (
 | B9 | Trigger etikette yazıyor, yapay zekâ `not_found` der | `zucker` sorulur | `found`, eşleşme `Zucker` / `sugar` / `Written on the label` |
 | B10 | Trigger etikette yazıyor, yapay zekâ `possible` der | `zucker` sorulur | `found`. Önce `Zucker` eşleşmesi, ardından yapay zekânın eşleşmesi gelir |
 | B11 | Trigger metinde var, içindekiler listesinde yok | `zucker` sorulur | `found`, eşleşmede trigger'ın kendisi yazar |
-| B12 | Yapay zekâ cevabı geçersiz (10 örnek) | Düz yazı, boş içindekiler listesi, boş metin, eksik trigger, iki kez cevaplanmış trigger, sorulmamış trigger, eşleşmesiz `found`, eşleşmesiz `possible`, eşleşmeli `not_found`, etikette olmayan eşleşme verilir | Hepsi `InvalidReadingError` ile reddedilir |
+| B12 | Yapay zekâ cevabı geçersiz (9 örnek) | Düz yazı, boş içindekiler listesi, boş metin, eksik trigger, iki kez cevaplanmış trigger, sorulmamış trigger, eşleşmesiz `found`, eşleşmesiz `possible`, eşleşmeli `not_found` verilir | Hepsi `InvalidReadingError` ile reddedilir |
 
 **Backend, `frontend/tests/handler.test.ts`** (gerçek istek işleme ve denetim, sahte yapay zekâ):
 
@@ -149,7 +151,7 @@ Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (
 
 | # | Yap | Gör |
 |---|---|---|
-| L1 | Plandaki Task 5, Step 6 `curl` komutunu çalıştır (`domates`, `acı biber`, `kafein`, `Zucker`) | Sırayla `found`, `possible`, `not_found`, `found` |
+| L1 | Endpoint'e `curl` ile dört trigger gönder (`domates`, `acı biber`, `kafein`, `Zucker`) | Sırayla `found`, `possible`, `not_found`, `found` |
 | L2 | Search sayfasında bir ürün ara, sonra bir sonuca tıkla | Sonuçlar ve ürün detayı eskisi gibi gelir |
 
 ## Hâlâ çalışmalı
@@ -165,3 +167,364 @@ Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (
 - Scan sayfası, sonuç ekranı ve "Not suitable for severe allergies" notu: adım c.
 - Eşleşen kelimelerin gösterilmesi: 1.2. Okunamama ve hata mesajları: 1.3 ve 1.4.
 - İstek sınırı ve yayın: 2.2.
+
+---
+
+# Story 1.1, adım b: backend gerçek etiket fotoğrafını Mistral ile okur
+
+Issue: #1 · Tasarım: `docs/features/label-check/design.md`
+
+Sahte okuyucunun yerini Mistral alır: `npm run dev` içinde ve ileride Vercel'de endpoint, fotoğrafı gerçekten okur.
+Ekranda yine yeni bir şey görünmez. Otomatik testler sahte cevapla kalır, gerçek Mistral çağrısı yalnızca elle
+denemede yapılır. Gerçek etiketler küçük bir komutla (`npm run try-labels`) denenir.
+
+**Değişiklik (2026-12-25, L4 sonucu):** okuma artık iki çağrıdır. Önce Mistral OCR 3 etiketteki yazıyı okur, sonra
+`ministral-8b-2512` bu metinde trigger'ları arar. Nedeni ve denenenler "Neden iki çağrı" bölümünde.
+
+## Tasarım belgesinin doğrulanması (2026-12-20)
+
+| Tasarımda yazan | Mistral'in belgesi | Sonuç |
+|---|---|---|
+| Model `ministral-3b-2512`, fotoğraf okur | Model kartında `ministral-3b-2512` (`ministral-3b-latest`), "GA", girdi olarak "image" | Doğru |
+| 3B, 8B, 14B: 1 milyon token için 0,10 / 0,15 / 0,20 dolar, giriş ve çıkış aynı | Fiyat tablosu aynı | Doğru |
+| En fazla 1540×1540 piksel | Ministral 3 için "1540x1540", token = genişlik × yükseklik / 784, en fazla 3025 | Doğru. Daha büyük fotoğrafı Mistral kendisi küçültür |
+| Fotoğraf base64 olarak gönderilir | `image_url` parçası, `data:image/jpeg;base64,...` | Doğru |
+| Yapılandırılmış JSON cevap | `response_format: { type: "json_schema", json_schema: { name, schema, strict: true } }`, "bütün modeller" için | Var. **Fotoğrafla birlikte** kullanıldığı bir örnek belgede yok. İlk gerçek çağrıda (L3) doğrulanır |
+| Fotoğraf başına yaklaşık 0,05 sent | Fotoğraf en fazla 3025 token. Talimat ve trigger'larla giriş ~4.000, cevap ~500 token | 3B ile ~0,045 sent. Doğru |
+
+Fotoğrafın normal giriş token'ı gibi ücretlendirildiği belgede açıkça yazmıyor, örneklerdeki token sayıları bunu
+gösteriyor. Deneme komutu gerçek token sayısını gösterdiği için ilk çağrıda görülür.
+
+Kaynaklar: [model kartı](https://docs.mistral.ai/models/model-cards/ministral-3-3b-25-12),
+[fiyatlar](https://docs.mistral.ai/inference/pricing), [fotoğraf](https://docs.mistral.ai/inference/conversations/vision),
+[yapılandırılmış cevap](https://docs.mistral.ai/inference/conversations/structured-output/custom).
+
+## Arayüz
+
+### Backend
+
+Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyucu değişir.
+
+**Mistral okuyucusu** (`frontend/server/`): Mistral'e arka arkaya iki `fetch` isteği gönderir.
+
+**1. Okuma:** `POST https://api.mistral.ai/v1/ocr`
+
+- İstekte: model `mistral-ocr-2512`, fotoğraf (`document: { type: "image_url", image_url: "data:image/jpeg;base64,..." }`) ve
+  `confidence_scores_granularity: "word"`. Trigger'lar gönderilmez. **Neden `word`:** `page` ile gelen ortalama başka
+  hesaplanıyor ve işe yaramıyor. Uydurulmuş bir metin `page` ile 0,89, `word` ile 0,76 aldı, 0,8 sınırı `word` ile seçildi.
+- Cevaptan ilk sayfanın metni (`pages[0].markdown`) ve ortalama güven puanı
+  (`pages[0].confidence_scores.average_page_confidence_score`, 0-1) alınır.
+- Metinden resim satırları (`![...](...)`), başlık (`#`) ve kalın yazı (`**`) işaretleri temizlenir, baştaki
+  ve sondaki boşluklar silinir.
+- Aşağıdaki kurallar bu sırayla uygulanır. Biri tutarsa **ikinci çağrı yapılmaz**:
+  1. Temizlenen metin boşsa: `unreadable` / `no_ingredients`.
+  2. Güven puanı 0,8'den küçükse: `unreadable` / `blurry`. Tam 0,8 geçerlidir.
+  3. Metin virgül, herhangi bir tire (Unicode `Pd`: `-`, `–`, `‐` gibi) veya açık parantezle bitiyorsa: `unreadable` / `cut_off`.
+
+**2. Arama:** Mistral'in chat completions adresi, fotoğrafsız
+
+- İstekte: model, talimat, OCR metni, trigger'lar ve cevabın JSON şeması (`strict: true`). Cevap en fazla 3.000 token
+  olabilir (`max_tokens`). **Neden:** ücreti sınırlamak. Üç dilli bir etikette cevap 964 token tuttu.
+- İstenen cevap: `ingredientItems` (listelerdeki her madde, etiketteki yazımıyla, bütün dillerde, ayrı ayrı), `results`,
+  `traces` ve `ingredients` (ilk listenin maddeleri, İngilizce çevirileriyle).
+- Ürün adı, "Frei von Milch" gibi iddialar, eser miktar cümlesi ve saklama bilgisi maddelere girmez.
+- Okuyucu bunu adım a'daki cevap biçimine çevirip `checkLabel`'a verir. `ingredientItems` boşsa sonuç `unreadable` /
+  `no_ingredients` olur.
+- **`ingredientsText` OCR metninden kesilir**, modelin yazdığından kurulmaz. `ingredientItems` yalnızca listenin nerede
+  başlayıp bittiğini gösterir:
+  1. Maddeler sırayla temizlenmiş OCR metninde aranır. Her arama bir önceki bulunan maddenin bittiği yerden başlar.
+     Yalnızca harfler ve rakamlar karşılaştırılır: boşluk, noktalama ve işaret farkı önemsizdir ("35%" ile "35 %",
+     "Emulgator:" ile "Emulgator"). Harf büyüklüğü, `ß`/`ss` ve `ı`/`i` farkı da önemsizdir. Madde bir kelimenin ortasında
+     başlayamaz veya bitemez ("Hafer", "Haferdrink" veya "Hafer-⏎drink" içinde bulunmuş sayılmaz). Bulunamayan madde atlanır.
+  2. Metin, bulunan ilk maddenin başından bulunan son maddenin sonuna kadar OCR'da yazdığı gibi kesilir. Madde bir işaretle
+     başlıyor veya bitiyorsa ("(Soja)", "35 %") ve OCR'da da o işaret varsa, işaret metne dahildir.
+  3. **Modelin verdiği ilk madde bulunamazsa metin OCR metninin en başından, son madde bulunamazsa en sonuna kadar alınır.**
+     Bedeli fazladan `found` olabilir (ürün adı, eser miktar cümlesi). Böylece uçtaki madde sessizce kaybolmaz.
+  4. Hiçbir madde bulunamazsa okuyucu hata fırlatır (`502`).
+- **Neden:** `checkLabel`'ın birebir kelime ve alıntı kuralları modeli denetler, bu yüzden modelin kopyasına değil okunan metne
+  bakmalıdır. Model ortadaki bir maddeyi atlasa da kelime metinde kalır.
+  1. kuraldaki esneklik ve 3. kural review'da bulundu: model uçtaki "Tomatenmark 35 %" maddesini "Tomatenmark 35%" yazınca madde metinden
+  düşüyor, model de `not_found` derse etikette yazan trigger kayboluyordu.
+- Aynı trigger için aynı `verdict` tekrar gelirse ilki kullanılır. Farklı `verdict` gelirse dokunulmaz, `checkLabel`
+  reddeder. **Neden:** denemede model bir trigger'ı iki kez yazdı, doğru cevap bu yüzden atılırdı.
+
+**İkisi için ortak:**
+
+- Endpoint'in iptal sinyali iki `fetch`'e de verilir. 30 saniyelik süre ikisinin toplamıdır.
+- Endpoint'in cevabı ve `checkLabel` denetimi adım a'daki gibidir, aşağıdaki iki kural dışında.
+- Her çağrının kullanımı bir callback ile verilir: model, giriş ve çıkış token'ı, okunan sayfa sayısı. OCR'da token 0 ve sayfa
+  1, aramada sayfa 0'dır. 2xx dönen ve kullanımı okunabilen her çağrı, cevabı kullanılamasa da (örneğin yarıda kesilse) bildirilir, çünkü
+  ücreti ödenmiştir. Kullanımı gelmeyen çağrı deneme komutunda yine sayılır, ücreti "unknown" yazılır. Bunu yalnızca deneme komutu kullanır.
+- Okuyucu şu durumlarda hata fırlatır, endpoint `502` döner: anahtar yok (Mistral çağrılmaz), Mistral 2xx dışında bir
+  durum döner, OCR cevabında tam bir sayfa yok, metin yok veya güven puanı 0-1 arasında bir sayı değil, aramada `finish_reason` `stop` değil, cevap JSON değil veya
+  beklenen biçimde değil.
+- Hata mesajı ve adı anahtarı, trigger'ları, etiket metnini ve Mistral'in hata gövdesini içermez. HTTP durum kodu
+  mesajda olabilir, loga yine yalnızca hata adı yazılır.
+
+**Neden iki çağrı** (L4'te denendi):
+
+| Yol | Ne oldu |
+|---|---|
+| Tek çağrı, 8B fotoğrafı okur ve arar | Net bir etikette "basilico 21%" maddesini atladı, `basil` için 3 denemenin 2'sinde `not_found` dedi |
+| Aynısı 14B ile | Aynı maddeyi 3'te 3 kaçırdı |
+| Talimata "kelime kelime yaz" ve "satırlar taşıyor mu?" sorusu | Yakın çekimi düzeltti, uzak çekimde yine kaçırdı ve net bir etiketi 2'de 2 `cut_off` saydı |
+| Önce 8B okur, sonra 8B arar | Bir denemede yalnızca başlığı okudu, süt için `not_found` dedi |
+| **Önce OCR 3 okur, sonra 8B arar** | 8 etiket fotoğrafı. Puanı 0,8'in üstündeki 5'inde etikette olan hiçbir trigger kaçmadı, kötü okunan 3'ünü puan eledi |
+
+**Bilinen sınırlar:**
+
+- OCR okuyamadığı fotoğrafta uydurur. Buna karşı tek koruma güven puanıdır. 0,8 yalnızca 8 fotoğrafa bakılarak seçildi:
+  iyi okunanlar 0,87-0,98, kötü okunanlar 0,43-0,76 aldı.
+- Net çekilmiş ama altı veya üstü kesik bir listede puan yüksek çıkar. 3. kural yalnızca virgül, tire veya parantezle bitenleri
+  yakalar. Kalanı için adım c'de ekranda "listenin tamamı görünsün" yazar.
+- Puanı geçen bir fotoğrafta da tek tek kelimeler yanlış okunabilir.
+- Model listenin ilk veya son maddesini atlarsa kesilen metin onu içermez.
+- İlk madde ürün adında da geçiyorsa metin oradan başlar. Çok dilli etikette iki listenin arasındaki eser miktar cümlesi de
+  metne girer. İki durumda da o kısımda birebir geçen trigger fazladan `found` çıkabilir.
+
+**Satır sonunda bölünen kelimeler** (L3'te bulundu, `checkLabel` ve metin karşılaştırması): etikette satır sonunda
+tireyle bölünen kelime ("getrockne- te"), birleşik haliyle ("getrocknete") aynı sayılır.
+
+- **Eşleşme denetimi:** Metin ve eşleşme hem yazıldığı gibi hem de bölünmeler birleştirilerek karşılaştırılır. Tireden
+  sonra boşluk olmasa da ("Panier-mehl") geçerlidir.
+- **Birebir kelime kuralı:** Trigger hem yazıldığı gibi hem birleştirilmiş metinde aranır. Yalnızca tireden sonra boşluk
+  varsa birleştirilir.
+- Kullanıcıya dönen etiket metni değişmez.
+- **Neden:** Almanca etiketlerde kelimeler sık bölünür. L3'te doğru okunan bir etiket bu yüzden reddedildi.
+
+**Etikette olmayan alıntı** (L3'te bulundu, `checkLabel`): yapay zekânın bir eşleşmesi etiket metninde geçmiyorsa yalnızca
+o eşleşme atılır, cevabın geri kalanı kullanılır.
+
+- `found` veya `possible` sonucun geçerli eşleşmesi kalmazsa o trigger eşleşmesiz `possible` olarak döner (`matches: []`),
+  diğer sonuçlar değişmez. Trigger metinde birebir geçiyorsa birebir kelime kuralı yine `found` yapar.
+  **Neden:** L4'te "Kann Spuren von Haselnüssen ... enthalten" yazan bir çikolatada model `hazelnut` için `possible` deyip bu
+  cümleyi alıntıladı. Cümle listede olmadığı için 5 denemenin 5'inde bütün cevap reddedildi. `not_found` yapılmaz, çünkü
+  model doğru bir maddeyi yanlış yazmış da olabilir.
+- Modelin hiç eşleşme vermediği `found` veya `possible` yine reddedilir (B12).
+- `not_found` sonucunda eşleşme varsa, eşleşme etikette olmasa bile cevap yine reddedilir. Atma işlemi bu çelişkiyi
+  gizlemez.
+- **Neden:** Model doğru bir eşleşmenin yanına kısaltılmış bir alıntı ekledi ("Gewürzmischung*: (Chili*, ...)"). Doğru
+  bulunan trigger'lar da bu yüzden kayboldu.
+
+**Ayarlar** (ortam değişkeni):
+
+| Ad | Zorunlu | Ne işe yarar |
+|---|---|---|
+| `MISTRAL_API_KEY` | Evet | Mistral anahtarı. `VITE_` ile başlamaz, tarayıcıya gitmez |
+| `MISTRAL_MODEL` | Hayır | Aramayı yapan model, varsayılan `ministral-8b-2512`. OCR modeli ayar değildir, hep `mistral-ocr-2512` |
+| `LABEL_READER` | Hayır | `fake` ise sahte okuyucu kullanılır. Yalnızca testler kullanır |
+
+**Anahtarı nereye yazacaksın:** `frontend/.env.local` dosyasına, tek satır:
+
+```
+MISTRAL_API_KEY=<anahtarın>
+```
+
+`frontend/.gitignore` içindeki `.env*` satırı bu dosyayı git'in dışında tutar. Dosyayı sen oluşturursun. Claude onu
+okumaz, içeriğini yazdırmaz, anahtarı sohbette istemez. `npm run dev` ve deneme komutu anahtarı bu dosyadan alır.
+Vercel'de aynı ad ortam değişkeni olarak girilir (2.2).
+
+**Hangi okuyucu ne zaman:**
+
+- `api/check-label.ts` (canlı ve `npm run dev`): Mistral. `LABEL_READER=fake` ise sahte okuyucu.
+- `npm run dev`, `frontend/.env.local` içindeki `MISTRAL_` ile başlayan değişkenleri sunucu tarafına yükler.
+- `npm test`: Vitest ayarı `LABEL_READER=fake` verir. Ayrıca testlerde `api.mistral.ai` adresine giden her `fetch`
+  hata fırlatır. **Neden:** `.env.local` içinde gerçek anahtar dururken B20'nin dev sunucusu Mistral'i çağırmasın.
+
+**Eklenecek paket:** yok. Mistral'in SDK'sı yerine `fetch` kullanılır, Zod zaten kurulu.
+
+### Deneme komutu: `npm run try-labels`
+
+`frontend/` içinde çalışır, gerçek etiketleri Mistral ile denemek içindir. Uygulamanın parçası değildir.
+
+```
+frontend/label-photos/        ← git'e girmez (.gitignore'a eklenir)
+  triggers.txt                ← her satırda bir trigger, bütün fotoğraflara sorulur
+  pesto.jpg                   ← .jpg, .jpeg, .png, .heic
+  kekse.heic
+  usage.csv                   ← komut yazar: kaç çağrı yapıldı
+```
+
+- Her fotoğraf macOS'taki `sips` ile JPEG'e çevrilir ve uzun kenarı 1540 piksel olacak şekilde küçültülür. Adım c'de
+  tarayıcı da aynısını yapar. Asıl fotoğraflar değişmez.
+- **Fotoğraf dik gönderilir.** Telefon dikey fotoğrafı yan kaydeder ve EXIF'e yön notu yazar. Komut JPEG'deki nota göre
+  pikselleri çevirir, sonra EXIF'i siler (`frontend/scripts/orientation.ts`). Böylece fotoğraf ikinci kez çevrilmez ve
+  konum bilgisi gönderilmez. Not yoksa veya okunamıyorsa fotoğraf çevrilmez. **Neden:** L4'te yan giden fotoğraflarda 8B
+  "bulanık" dedi veya metin uydurdu, aynı fotoğraf dik gidince okudu.
+- Fotoğraf, adım a'daki endpoint mantığından ve Mistral okuyucusundan geçer. Yani denetimler de çalışır.
+- Model `MISTRAL_MODEL` ile seçilir: `MISTRAL_MODEL=ministral-14b-2512 npm run try-labels`.
+- Her fotoğraf için ekrana yazılır: dosya adı, her trigger'ın sonucu ve eşleşmeleri, eser miktar notu, okunan maddeler
+  veya okunamama nedeni ya da hata, her çağrının modeli ve kullanımı, **tahmini ücret** (sent). Sonda toplam çağrı ve ücret.
+- Ücret: token × modelin fiyatı, OCR 3'te sayfa başına 0,2 sent. Bilinmeyen bir model için ücret "unknown" yazar.
+- Her çağrı `usage.csv`'ye bir satır ekler, yani okunan bir fotoğraf iki satırdır: tarih, dosya adı, model, token sayıları, ücret. Etiket metni ve
+  trigger'lar yazılmaz.
+- **Çağrı sınırı:** `usage.csv`'deki çağrılar ile yapılabilecek çağrıların (fotoğraf başına 2) toplamı 200'ü geçecekse komut
+  hiç çağrı yapmadan durur ve kaç çağrı kaldığını söyler.
+- Her satır, çağrı biter bitmez yazılır. `usage.csv` yoksa sayaç 0'dan başlar, okunamıyorsa komut çağrı yapmadan durur.
+- Okuyucunun ve denetimin kendi hataları mesajıyla, başka her hata yalnızca adıyla yazdırılır.
+- Anahtar yoksa komut çağrı yapmadan durur ve `frontend/.env.local` dosyasını söyler. Anahtar hiçbir yere yazdırılmaz.
+- Fotoğraflar sırayla, tek tek gönderilir.
+
+## Akış
+
+Adım a'daki akış geçerlidir. C kutusu "Sahte okuyucu" yerine "Mistral okuyucusu" olur: anahtar yoksa, Mistral hata
+verirse veya cevap yarıda kalırsa `502`.
+
+## Ön koşullar ve son koşullar
+
+**Önce:** `frontend/.env.local` içinde `MISTRAL_API_KEY` vardır. Mistral hesabında verilerin eğitimde kullanılması
+kapatılmıştır (ilk gerçek çağrıdan önce, kullanıcı yapar).
+
+**Başarılı olursa:** endpoint'in cevabı gerçek etiketten gelir. Cevap adım a'daki denetimlerden geçmiştir.
+
+**Başarısız olursa:** adım a'daki gibi `502` veya `504`, hiçbir trigger için sonuç yoktur.
+
+## Değişmezler
+
+Adım a'dakilerin hepsi geçerlidir. Ek olarak:
+
+- Otomatik testler Mistral'e hiç istek göndermez.
+- Anahtar loglarda, hata mesajlarında, komutun çıktısında ve git'te yoktur.
+- Bu adımda en fazla 204 gerçek çağrı yapılır: komutla 200, `curl` ile 4 (iki deneme).
+
+## Hata durumları
+
+- **Anahtar yok:** endpoint `502`, logda yalnızca hata adı. Komut çağrı yapmadan durur.
+- **Anahtar yanlış (401) veya Mistral'in sınırı doldu (429):** `502`. Komutun çıktısında HTTP durum kodu görünür.
+- **Mistral cevabı yarıda kesildi veya JSON değil:** `502`.
+- **Mistral 30 saniyede cevap vermedi:** `504`, Mistral isteği iptal edilir.
+- **OCR çalıştı, arama hata verdi:** `502`. Okunan metin kullanıcıya gösterilmez, OCR ücreti yine ödenir.
+
+## Kontroller
+
+Adım a'nın B1-B20 testleri geçmeye devam eder (B12'nin çıkarılan örneği dışında değişmeden). B20, `LABEL_READER=fake` sayesinde sahte okuyucuyla çalışır.
+
+**Backend, `frontend/tests/mistralLabelReader.test.ts`** (gerçek okuyucu, sahte `fetch` ve elle yazılmış Mistral cevabı):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B21 | Mistral'e giden iki istek | `tomato`, `süt` ve bir JPEG ile okunur | Sırayla iki istek, ikisinde de `Authorization: Bearer <anahtar>` ve endpoint'in sinyali. Birincisi OCR adresine: model `mistral-ocr-2512`, fotoğraf `data:image/jpeg;base64,` ile başlar, güven puanı `word`, trigger yok. İkincisi chat completions adresine: model `ministral-8b-2512`, OCR metni ve iki trigger var, fotoğraf yok, `json_schema` ve `strict: true`, `max_tokens` 3000 |
+| B22 | Model ayarı | `ministral-14b-2512` modeliyle okunur | Aramanın modeli `ministral-14b-2512`, OCR'ın modeli değişmez |
+| B23 | Geçerli cevap | OCR 0,95 puanla bir metin, arama geçerli bir cevap döner | Okuyucu adım a'nın biçimini döner, `ingredientsText` OCR metninin ilk maddeden sonuncuya kadar olan kısmı. Callback iki kez çağrılır: OCR (0 token, 1 sayfa), arama (token'lar, 0 sayfa) |
+| B24 | Anahtar yok | Boş anahtarla okunur | Hata fırlatılır, `fetch` hiç çağrılmaz |
+| B25 | Mistral'in cevabı kullanılamaz (12 örnek) | OCR: `401`, `429`, `500`, JSON olmayan cevap, sayfa yok, iki sayfa, güven puanı yok, güven puanı 43. Arama: `500`, `finish_reason: "length"`, JSON olmayan içerik, `ingredientItems` yok | Hepsinde hata fırlatılır. OCR hatasında arama yapılmaz. Hatanın adında ve mesajında anahtar, trigger ve etiket metni yok. `finish_reason: "length"` örneğinde callback yine iki kez çağrılır |
+| B39 | Okunamayan fotoğraf (10 örnek) | Puan 0,79; metin boş; metin yalnızca bir resim satırı; metin virgülle, tireyle, açık parantezle biter (puan 0,95); metin boş ve puan 0,5; metin virgülle biter ve puan 0,5; metin `–` ile ve `‐` (U+2010) ile biter (puan 0,95) | Sırayla `blurry`, `no_ingredients`, `no_ingredients`, `cut_off`, `cut_off`, `cut_off`, `no_ingredients`, `blurry`, `cut_off`, `cut_off`. İkinci istek hiç gitmez, callback bir kez çağrılır |
+| B40 | Sınırdaki puan | Puan tam 0,8 | Arama yapılır, sonuç döner |
+| B41 | Etikette liste yok | Arama boş `ingredientItems` döner | `unreadable` / `no_ingredients` |
+| B42 | Tekrarlanan sonuç (2 örnek) | `tomato` iki kez aynı `verdict` ile; iki kez farklı `verdict` ile gelir | Birincide tek `tomato` sonucu kalır. İkincide ikisi de kalır (`checkLabel` reddeder) |
+| B43 | İşaretler temizlenir | OCR metninde `# Zutaten`, `**Milch**` ve bir resim satırı var | Aramaya giden metinde `#`, `**` ve resim satırı yok, kelimeler duruyor |
+| B44 | Metin OCR'dan kesilir (5 örnek) | OCR "Lezzetli Kekler. Zutaten: Weizenmehl, Milch, Salz. Frei von Soja." ve maddeler: `Weizenmehl`, `Salz` (ortadaki atlanmış); `weizenmehl`, `Kakao`, `SALZ` (uydurma madde, farklı harf). OCR "Zucker, Milch, Zucker" ve `Zucker`, `Zucker`. OCR "Haferdrink. Zutaten: Wasser, Hafer, Salz." ve `Hafer`, `Salz`. OCR "Mehl, Speisefett-⏎säuren. Kühl lagern." ve `Mehl`, `Speisefettsäuren` | Sırayla "Weizenmehl, Milch, Salz"; aynısı; "Zucker, Milch, Zucker"; "Hafer, Salz"; "Mehl, Speisefett-⏎säuren" |
+| B45 | Hiçbir madde metinde yok | Maddeler `Kakao`, `Honig`, OCR metninde ikisi de geçmez | Hata fırlatılır, mesajında etiket metni ve trigger yok |
+| B49 | Madde OCR'dakinden boşluk veya noktalamayla ayrılıyor (4 örnek) | OCR "Zutaten: Tomatenmark 35 %, Zucker, Salz. Kühl lagern." ve `Tomatenmark 35%`, `Zucker`, `Salz`. OCR "Sauce. Zutaten: Zucker, Emulgator: Lecithine (Soja). Kühl lagern." ve `Zucker`, `Emulgator Lecithine (Soja)`. OCR "Zutaten: Zucker, Kakao 35 %. Kühl lagern." ve `Zucker`, `Kakao 35%`. OCR "Hafer-Drink-Pulver. Zutaten: Rohrzucker, Zucker, Salz." ve `Zucker`, `Salz` | Sırayla "Tomatenmark 35 %, Zucker, Salz"; "Zucker, Emulgator: Lecithine (Soja)"; "Zucker, Kakao 35 %"; "Zucker, Salz" |
+| B50 | Uçtaki madde bulunamıyor (3 örnek) | OCR "Sauce. Zutaten: Tomatenmark, Zucker, Salz. Kühl lagern." ve maddeler: `Tomatemark`, `Zucker`, `Salz`; `Tomatenmark`, `Zucker`, `Saltz`; `Tomatemark`, `Zucker`, `Saltz` | Sırayla "Sauce. Zutaten: Tomatenmark, Zucker, Salz"; "Tomatenmark, Zucker, Salz. Kühl lagern."; OCR metninin tamamı |
+
+**Backend, `frontend/tests/handler.test.ts`** (gerçek istek işleme, denetim ve Mistral okuyucusu, sahte `fetch`):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B26 | Mistral okuyucusuyla geçerli istek | OCR metni ve maddelerde `Tomato` yazar, arama `tomato` için `possible` der | `200`, `tomato` için `found` (adım a'nın birebir kelime kuralı gerçek okuyucuyla da çalışır) |
+| B27 | Mistral okuyucusu hata verir | OCR `500` döner | `502`, `label_check_failed`. Bir kez log yazılır, içinde anahtar ve trigger yok |
+| B46 | Model etikette yazan maddeyi atlar | B44'ün ilk OCR metni ve maddeleri, trigger'lar `Milch` ve `Soja`, model ikisine de `not_found` der | `200`, `Milch` `found` ("Written on the label"), `Soja` `not_found` |
+| B51 | Model etikette yazan uçtaki maddeyi hem farklı yazar hem kaçırır | B50'nin ilk OCR metni ve maddeleri, trigger `Tomatenmark`, model `not_found` der | `200`, `Tomatenmark` `found` ("Written on the label") |
+
+**Backend, `frontend/tests/testGuard.test.ts`** (gerçek Vitest ayarı):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B28 | Testler Mistral'e ulaşamaz | Testin içinden `https://api.mistral.ai/v1/models` adresine `fetch` yapılır | Hata fırlatılır, istek gitmez. `process.env.LABEL_READER` `fake` |
+
+**Backend, `frontend/tests/tryLabels.test.ts`** (komutun hesap kısmı, gerçek kod, dosya ve ağ yok):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B29 | Ücret hesabı (5 örnek) | 4.000 giriş ve 500 çıkış token'ı, 3B, 8B, 14B ve bilinmeyen model; OCR 3 ile 1 sayfa | Sırayla 0,045, 0,0675, 0,09 sent, "unknown" ve 0,2 sent |
+| B30 | Çağrı sınırı (3 örnek) | Önceki ve yapılacak çağrı sayısı: 190+10, 190+11, 0+0 | Sırayla izin verilir, reddedilir (kalan 10), izin verilir |
+
+**Backend, `frontend/tests/text.test.ts`** (gerçek karşılaştırma kodu, `describe("split words")`):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B31 | Eşleşme bölünmüş metinde aranır (4 örnek) | "getrockne- te Tomaten" içinde "getrocknete Tomaten"; "Panier- mehl" içinde "Panier-mehl"; "Obst- und Gemüsepulver" içinde kendisi; "getrockne- te Tomaten" içinde "getrocknete Paprika" | Sırayla var, var, var, yok |
+| B32 | Kelime bölünmüş metinde aranır (3 örnek) | "Paprika- pulver" içinde "Paprikapulver" ve "Paprika"; "Kokos- nussöl" içinde "Kokosnuss" | Sırayla var, var, yok (yalnızca kelimenin parçası) |
+
+**Backend, `frontend/tests/checkLabel.test.ts`** (gerçek denetim, elle yazılmış yapay zekâ cevabı,
+`describe("split words on the label")`):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B33 | L3'teki cevap | Metinde "getrockne- te Tomaten*", `tomato` eşleşmesinde "getrocknete Tomaten*" | Reddedilmez, `tomato` `found`, dönen etiket metni aynı |
+| B34 | Yapay zekâ bölünmüş kelimeyi kaçırır | Trigger "Paprikapulver", metinde "Paprika- pulver scharf", yapay zekâ `not_found` der | `found`, neden "Written on the label" |
+
+**Backend, `frontend/tests/checkLabel.test.ts`** (`describe("quotes that are not on the label")`):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B35 | Geçerli eşleşmenin yanında etikette olmayan alıntı | `hot pepper` `possible`: "Gewürze" ve "Gewürze (Chili, ...)"; `tomato` `found`: "Tomatenmark" | Reddedilmez. `hot pepper` `possible` ve yalnızca "Gewürze" eşleşmesi, `tomato` değişmez |
+| B36 | `not_found` yanında etikette olmayan alıntı | `tomato` `not_found`, eşleşme "Ketchup" | Cevap reddedilir |
+| B47 | Hiçbir alıntısı etikette olmayan sonuç (2 örnek) | `hazelnut` `possible` ve `hazelnut` `found`, tek eşleşme "Kann Spuren von Haselnüssen enthalten". Yanında `tomato` `found`: "Tomatenmark". `traces` içinde `hazelnut` | İkisinde de reddedilmez. `hazelnut` `possible`, `matches` boş. `tomato` ve `traces` değişmez |
+| B48 | Alıntı etikette yok ama trigger metinde birebir geçiyor (2 örnek) | `zucker` `possible` ve `zucker` `found`, tek eşleşme "Ketchup" | İkisinde de `found`, tek eşleşme `Zucker` / `sugar` / `Written on the label` |
+
+**Deneme komutu, `frontend/tests/orientation.test.ts`** (gerçek kod, elle kurulmuş JPEG baytları, `describe("photo orientation")`).
+`uprightRotation(jpeg: Uint8Array): 0 | 90 | 180 | 270` saat yönünde kaç derece çevrileceğini, `removeExif(jpeg: Uint8Array): Uint8Array`
+EXIF'siz JPEG'i döner:
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B37 | Yön notu (6 örnek) | EXIF yönü 1, 3, 6, 8; EXIF yok; EXIF bozuk (yarıda kesilmiş). Hem `MM` hem `II` bayt sırası denenir | Sırayla 0, 180, 90, 270, 0, 0. Hata fırlatılmaz |
+| B38 | EXIF silinir | EXIF'li bir JPEG ve EXIF'siz bir JPEG | EXIF'lide yalnızca EXIF bölümü gider, kalan baytlar aynı. EXIF'siz olan değişmez |
+
+**Elle** (`frontend/` içinde, `.env.local` hazırken):
+
+| # | Yap | Gör |
+|---|---|---|
+| L3 | `label-photos/` içine bir net etiket koy, `npm run try-labels` | Sonuç, iki çağrının kullanımı ve ücret görünür. `usage.csv`'de iki yeni satır |
+| L4 | Yaklaşık 10 etiketi OCR 3 + 8B ile dene, en az 4'ü daha önce denenmemiş olsun. Aralarında: "Tomatenmark", "Molkenpulver", yalnızca "Gewürze" veya "Aroma", "Kann Spuren von ... enthalten", bir bulanık ve bir yarım fotoğraf. `triggers.txt`: `tomato`, `süt`, `hot pepper`, `hazelnut` ve kendi trigger'ların | `tomato` → `found`, `süt` → `found`, `hot pepper` → `possible`, eser miktardaki fındık notta görünür, sonucu `not_found` veya eşleşmesiz `possible`. Bulanık ve yarım fotoğraf okunamadı der. Etikette olan hiçbir trigger `not_found` olmaz |
+| L5 | L4'te bir trigger yanlışlıkla `not_found` çıktıysa OCR metnine bak | Madde metinde yoksa sorun okumada: puan sınırı veya OCR 4.1 kullanıcıya sorulur. Metinde varsa sorun aramada: aynı fotoğraf `MISTRAL_MODEL=ministral-14b-2512` ile denenir |
+| L6 | `npm run dev` açıkken bir etiket fotoğrafını `curl` ile `/api/check-label`'a gönder (komut aşağıda) | Gerçek sonuç gelir. Terminaldeki logda anahtar, trigger ve etiket metni yok |
+| L7 | `git status` | `label-photos/` ve `.env.local` görünmez |
+
+L6'nın komutu (`pesto.jpg` yerine kendi dosyanın adını yaz, her çalıştırma gerçek bir çağrıdır):
+
+```bash
+sips -s format jpeg -Z 1540 label-photos/pesto.jpg --out /tmp/label.jpg
+printf '{"image":"%s","triggers":["tomato","süt"]}' "$(base64 -i /tmp/label.jpg | tr -d '\n')" |
+  curl -s -X POST http://localhost:5173/api/check-label -H "content-type: application/json" --data-binary @-
+```
+
+L1 bu adımda geçerliliğini yitirir: dev sunucusu artık gerçek Mistral'i çağırır, 1×1 sahte fotoğraf okunamaz.
+
+## Gerçek çağrılar ve ücret
+
+| Ne | Çağrı | Tahmini ücret |
+|---|---|---|
+| Yapılanlar: L3, L4'te neden arama ve OCR denemeleri (2026-12-25) | 131 | 7,2 sent |
+| Kalan L4 ve düzeltmelerin kontrolü: en fazla 34 fotoğraf, ikişer çağrı | 69 | 8 sent |
+| L6: iki `curl` denemesi | 4 | 0,5 sent |
+| **En fazla** | **204** (komutla 200, `curl` ile 4) | **yaklaşık 16 sent** |
+
+**Etiket başına yaklaşık 0,22 sent:** OCR 3 sayfa başına 0,2 sent, arama ölçülen 0,01-0,03 sent. Tek çağrılı eski yol ~0,055
+sentti. Süre ölçülen 3-9 saniye. `curl` çağrıları komutun sayacına girmez.
+Mistral'de harcama sınırı bu adımda konmaz (2.2).
+
+## Kurulum (döngüden önce, `implementer`)
+
+- `frontend/vitest.config.ts`: `LABEL_READER=fake` ve `api.mistral.ai` isteğini engelleyen setup dosyası.
+- `frontend/viteDevApi.ts`: `.env.local` içindeki `MISTRAL_` değişkenlerini sunucu tarafına yüklemek.
+- `frontend/package.json`: `try-labels` script'i. Paket eklenmez.
+- `frontend/.gitignore`: `label-photos/`.
+
+## Döngüde değişebilecek dosyalar
+
+`frontend/api/`, `frontend/server/`, `frontend/scripts/`, `progress.md`.
+
+## Hâlâ çalışmalı
+
+- B1-B20 değişmeden geçer. **İstisna:** B12'nin "etikette olmayan eşleşme" örneği L4'te kural değişince çıkarıldı (B47).
+- `npm run build` ve `npm run lint` hatasız biter. Build, `scripts/` klasörünün tiplerini de kontrol eder.
+- Search ve ürün detayı (L2) bu adımda değişmez.
+
+## Kapsam dışı
+
+- Scan sayfası ve sonuç ekranı: adım c.
+- Mistral harcama sınırı, Vercel'e anahtar girmek, istek sınırı: 2.2.
+- Talimat metninin ince ayarı: L4-L5 sonucuna göre bu adımda yapılır, ayrı bir kontrol satırı yok.

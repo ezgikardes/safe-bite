@@ -88,11 +88,85 @@ describe("invalid readings", () => {
     ["found without a match", reading([{ trigger: "tomato", verdict: "found", matches: [] }])],
     ["possible without a match", reading([{ trigger: "tomato", verdict: "possible", matches: [] }])],
     ["not_found with a match", reading([{ trigger: "tomato", verdict: "not_found", matches: [tomatoMatch] }])],
-    [
-      "a match that is not on the label",
-      reading([{ trigger: "tomato", verdict: "found", matches: [{ ...tomatoMatch, original: "Ketchup" }] }]),
-    ],
   ])("B12 rejects %s", (_name, answer) => {
     expect(() => checkLabel(answer, ["tomato"])).toThrow(InvalidReadingError);
+  });
+});
+
+describe("split words on the label", () => {
+  it("B33 accepts a match that joins a split word and keeps the label text", () => {
+    const ingredientsText = "Sonnenblumenöl, getrockne- te Tomaten*, Salz";
+    const match = { original: "getrocknete Tomaten*", english: "dried tomatoes", reason: "Made from tomatoes" };
+    const answer = reading([{ trigger: "tomato", verdict: "found", matches: [match] }], {
+      ingredientsText,
+      ingredients: [{ original: "getrocknete Tomaten*", english: "dried tomatoes" }],
+    });
+    expect(checkLabel(answer, ["tomato"])).toMatchObject({
+      status: "ok",
+      ingredientsText,
+      results: [{ trigger: "tomato", verdict: "found", matches: [match] }],
+    });
+  });
+
+  it("B34 finds a split word that the AI missed", () => {
+    const answer = reading([notFound("Paprikapulver")], {
+      ingredientsText: "Salz, Paprika- pulver scharf",
+      ingredients: [{ original: "Salz", english: "salt" }],
+    });
+    expect(checkLabel(answer, ["Paprikapulver"])).toMatchObject({
+      results: [{ trigger: "Paprikapulver", verdict: "found", matches: [{ reason: "Written on the label" }] }],
+    });
+  });
+});
+
+describe("quotes that are not on the label", () => {
+  const madeUpMatch = { ...spiceMatch, original: "Gewürze (Chili, ...)" };
+
+  it("B35 drops only the quote that is not on the label", () => {
+    const answer = reading([
+      { trigger: "hot pepper", verdict: "possible", matches: [spiceMatch, madeUpMatch] },
+      { trigger: "tomato", verdict: "found", matches: [tomatoMatch] },
+    ]);
+    expect(checkLabel(answer, ["hot pepper", "tomato"])).toEqual(
+      reading([
+        { trigger: "hot pepper", verdict: "possible", matches: [spiceMatch] },
+        { trigger: "tomato", verdict: "found", matches: [tomatoMatch] },
+      ]),
+    );
+  });
+
+  it("B36 rejects not_found with a quote that is not on the label", () => {
+    const match = { ...tomatoMatch, original: "Ketchup" };
+    const answer = reading([{ trigger: "tomato", verdict: "not_found", matches: [match] }]);
+    expect(() => checkLabel(answer, ["tomato"])).toThrow(InvalidReadingError);
+  });
+
+  it.each(["possible", "found"])("B47 returns possible without matches when no quote of %s is on the label", (verdict) => {
+    const traceMatch = {
+      original: "Kann Spuren von Haselnüssen enthalten",
+      english: "may contain traces of hazelnuts",
+      reason: "Mentions hazelnuts",
+    };
+    const tomato = { trigger: "tomato", verdict: "found", matches: [tomatoMatch] };
+    const answer = reading([{ trigger: "hazelnut", verdict, matches: [traceMatch] }, tomato], {
+      traces: ["hazelnut"],
+    });
+    expect(checkLabel(answer, ["hazelnut", "tomato"])).toEqual(
+      reading([{ trigger: "hazelnut", verdict: "possible", matches: [] }, tomato], { traces: ["hazelnut"] }),
+    );
+  });
+
+  it.each(["possible", "found"])("B48 finds a written trigger when no quote of %s is on the label", (verdict) => {
+    const match = { ...tomatoMatch, original: "Ketchup" };
+    const answer = reading([{ trigger: "zucker", verdict, matches: [match] }]);
+    expect(checkLabel(answer, ["zucker"])).toMatchObject({
+      results: [
+        {
+          trigger: "zucker",
+          verdict: "found",
+          matches: [{ original: "Zucker", english: "sugar", reason: "Written on the label" }],
+        },
+      ],
+    });
   });
 });

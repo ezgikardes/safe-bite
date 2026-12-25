@@ -16,5 +16,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["api", "server", "tests"]
+  "include": ["api", "server", "tests", "scripts"]
 }

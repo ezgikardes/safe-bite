@@ -8,18 +8,20 @@ Sub-agent olarak başlatıldıysan bu bölümü atla, yalnızca kendi görevini 
 
 Bir özellik üzerinde çalışmadan önce `docs/workflow.md`'yi, güncel story'ler için `docs/mvp.md`'yi oku.
 
-- Kullanıcıyla main agent konuşur. Planlar, görev dağıtır ve sonucu anlatır. Uygulama kodunu kendisi yazmaz.
-- Projenin kendi agent'ları kullanılır: `test-writer`, `implementer`, `verifier`. Superpowers'ın genel uygulama
+- Kullanıcıyla main agent konuşur. İşi görevlere böler, dağıtır ve sonucu anlatır. Uygulama kodunu kendisi yazmaz.
+- Projenin kendi agent'ları kullanılır: `test-writer`, `implementer`, `verifier`, `reviewer`. Superpowers'ın genel uygulama
   skill'leri kullanılmaz.
 - Story, kullanıcının görebildiği tek bir sonuçtur. Teknik iş, story'nin içinde bir adımdır.
 - Kullanıcı spec'i onayladıktan sonra pull request'e kadar sorulmadan ilerlenir. Durma nedenleri ve yetkiler
   `docs/workflow.md` içindedir. Bu, "commit'ten önce sor" alışkanlığının yerine geçer.
-- Sıra: issue, branch, spec, plan, testler, kod. Her issue için `backend-v2` üzerinden bir feature branch
+- Ayrı plan belgesi yazılmaz, spec yeterlidir. `superpowers:writing-plans` kullanılmaz, başka bir skill (örneğin
+  brainstorming) ona yönlendirse bile.
+- Sıra: issue, branch, spec, testler, kod. Her issue için `backend-v2` üzerinden bir feature branch
   açılır. Doğrudan `main` üzerinde çalışma alışkanlığının yerine geçer.
 
 ## Dil
 
-- **Türkçe:** bütün dokümanlar, spec'ler, planlar, agent dosyaları, GitHub issue'ları ve pull request'ler.
+- **Türkçe:** bütün dokümanlar, spec'ler, agent dosyaları, GitHub issue'ları ve pull request'ler.
   Teknik terimler İngilizce kalır (context, trigger, endpoint, deploy). İngilizce kopya tutulmaz.
 - **İngilizce:** kod, dosya ve test adları, commit mesajları ve uygulamanın arayüzü.
 
@@ -30,7 +32,8 @@ frontend/          React + TypeScript + Vite uygulaması (npm komutları burada 
 frontend/api/      Vercel fonksiyonu (giriş noktası)
 frontend/server/   fonksiyonun asıl mantığı
 frontend/tests/    testler
-docs/              mvp, çalışma yöntemi, spec'ler ve planlar
+docs/              mvp ve çalışma yöntemi
+docs/features/     her feature için bir klasör: design.md ve spec.md
 ```
 
 ## Komutlar

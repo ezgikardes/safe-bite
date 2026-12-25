@@ -36,7 +36,8 @@ Not suitable for severe allergies.
 
 - **Anlama bakılır.** Trigger "süt", etikette "Molkenpulver" (peynir altı suyu tozu) varsa sonuç "Found" olur.
 - **Belirsizlik gizlenmez.** "Gewürze" veya "Aroma" gibi genel ifadeler trigger'ı içerebilecekse sonuç "Possible" olur.
-- **Eser miktar uyarısı sonucu değiştirmez.** Sadece küçük bir not olarak görünür. (Öneri)
+- **Eser miktar uyarısı sonucu değiştirmez.** Sadece küçük bir not olarak görünür. (Öneri) **İstisna:** yapay zekâ
+  uyarıyı eşleşme sayarsa sonuç "Possible" olabilir.
 - **Okunamayan etiket için sonuç verilmez.** Bulanık, yarım kalmış veya içindekiler kısmı görünmeyen fotoğrafta
   kullanıcıdan yeniden çekmesi istenir. Boş liste ya da "Not found" dönmez. (Öneri)
 - **Hata da "Not found" gibi görünmez.** Servis cevap vermezse "Couldn't check right now, please try again" yazar. (Öneri)
@@ -44,7 +45,8 @@ Not suitable for severe allergies.
 - **Kod, yapay zekâyı denetler:**
   - Trigger okunan içindekiler metninde birebir geçiyorsa, yapay zekâ ne derse desin sonuç "Found" olur.
     Büyük/küçük harf fark etmez, ama tam kelime aranır: "ei" (yumurta), "Weizen" içinde bulunmuş sayılmaz.
-  - Yapay zekânın eşleşme diye gösterdiği kelime okunan metinde gerçekten geçmiyorsa cevap kullanılmaz, hata döner.
+  - Yapay zekânın eşleşme diye gösterdiği kelime okunan metinde gerçekten geçmiyorsa o eşleşme atılır. Geçerli
+    eşleşme kalmazsa sonuç eşleşmesiz "Possible" olur, diğer sonuçlar gösterilir.
 - **Okunan metin gösterilir**, kullanıcı kendisi kontrol edebilir. (Öneri)
 
 ## Kapsam dışı
@@ -61,9 +63,9 @@ Başarısızlık sayılacak şey: okunamayan veya belirsiz bir etikete "Not foun
 
 | Yol | Artısı | Eksisi |
 |---|---|---|
-| **1. Node.js + TypeScript ile küçük bir fonksiyon (seçildi)** | Frontend ile aynı dil ve aynı deploy, sunucu bakımı yok | Platformun süre ve boyut sınırları |
+| **1. Node.js + TypeScript ile küçük bir fonksiyon (seçildi, 2026-12-25'ten beri 3 ile birlikte)** | Frontend ile aynı dil ve aynı deploy, sunucu bakımı yok | Platformun süre ve boyut sınırları |
 | 2. Ayrı Spring Boot sunucusu | Java pratiği, büyük özelliklere hazır | Tek iş için fazla kurulum ve barındırma |
-| 3. Önce OCR, sonra yapay zekâ | Adımlar ayrı test edilir | İki servis, okuma hatası sonraki adıma taşınır |
+| 3. Önce OCR, sonra yapay zekâ (adım b'de eklendi) | Adımlar ayrı test edilir, okuma için güven puanı var | İki çağrı, okuma hatası sonraki adıma taşınır |
 
 **Barındırma: Vercel.** Ücretsiz planda günde 100 deploy var. Netlify'ın kredili ücretsiz planında ayda yaklaşık
 20 canlı deploy yapılabiliyor ve kredi bitince siteler kapanıyor. Vercel'in ücretsiz planı sadece kişisel,
@@ -137,15 +139,20 @@ Aşağıdakilerden biri bozuksa cevap kullanılmaz, hata döner:
 
 - Her trigger için tam olarak bir sonuç var.
 - `ok` ise içindekiler listesi boş değil.
-- `found` ve `possible` sonuçlarının en az bir eşleşmesi var.
-- Gösterilen her eşleşme, okunan metinde gerçekten geçiyor.
+- Yapay zekâ `found` ve `possible` için en az bir eşleşme vermiş.
 - `not_found` sonucunda eşleşme yok. Varsa cevap kendiyle çelişiyordur.
 - Cevap yarıda kesilmemiş.
+
+Okunan metinde geçmeyen eşleşme gösterilmez. Bir sonucun geçerli eşleşmesi kalmazsa sonuç eşleşmesiz `possible` olur, hata
+dönmez. Bu yüzden arayüz boş `matches` ile gelen `possible`'ı da gösterebilmeli.
 
 Etiketteki yazı talimat değil, veri olarak ele alınır.
 
 ### Model ve ücret
 
+- **Karar (2026-12-25, adım b):** fotoğrafı Mistral OCR 3 (`mistral-ocr-2512`) okur, `ministral-8b-2512` metinde trigger'ları
+  arar. Fotoğrafı tek başına okuyan 8B ve 14B gerçek bir etikette maddeleri atladı. Etiket başına yaklaşık 0,22 sent.
+  Ayrıntı `spec.md` adım b'de. Aşağıdakiler ilk değerlendirmedir.
 - **Mistral'in fotoğraf okuyabilen en ucuz modeli:** Ministral 3 3B (`ministral-3b-2512`).
   1 milyon token için giriş ve çıkış 0,10 dolar ([fiyatlar](https://docs.mistral.ai/inference/pricing)).
 - Fotoğraf başına tahmin: **yaklaşık 0,05 sent (ABD doları)**, yani 1000 fotoğraf yaklaşık 50 sent.
@@ -194,7 +201,7 @@ Yayından önce iki sınır konur, ikisi de kod gerektirmez:
 `docs/loop-spec.md` ve `.claude/agents/verifier.md` Node.js'e göre güncellendi ve bu tasarımla uyumlu.
 Birinci adımda geçerli olan kurallar:
 
-- Testler döngüden önce yazılır, gözden geçirilir ve commit edilir. Başlangıç plandaki başlangıç etiketiyle (örnek: `loop-start-1a`) işaretlenir.
+- Testler döngüden önce yazılır, gözden geçirilir ve commit edilir. Başlangıç bir etiketle (örnek: `loop-start-1a`) işaretlenir.
 - Döngüde sadece `frontend/api/`, `frontend/server/` ve `progress.md` değişir. Yapay zekâ cevabı sahtedir.
 - Bitti demek için `npm test` ve `npm run build` geçmeli, `verifier` da PASS vermeli.
 - Paket kurulumu, ayarlar ve Vite değişikliği bu yüzden döngüden önce yapılır.
