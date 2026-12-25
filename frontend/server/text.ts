@@ -41,27 +41,55 @@ function insideWords(text: string): Set<number> {
   return inside;
 }
 
-// Ignores what can differ between a text and a slice of it, so a part missing here is in no slice.
-// Expects normalized text.
-function looseText(text: string): string {
-  return text.replace(/[- ]/g, "").replace(/ς/g, "σ");
+// The letters and numbers of text as findWords compares them, with the place each one has in the text.
+function lettersOf(text: string) {
+  let letters = "";
+  const starts: number[] = [];
+  const ends: number[] = [];
+  // A character is normalized with its accents, so that a decomposed "ä" equals "ä".
+  for (const { 0: written, index } of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
+    const kept = normalizeText(written).replace(/[^\p{L}\p{N}]/gu, "").replace(/ς/g, "σ");
+    for (let i = 0; i < kept.length; i++) {
+      starts.push(index);
+      ends.push(index + written.length);
+    }
+    letters += kept;
+  }
+  return { letters, starts, ends };
 }
 
-// Finds part in text as whole words, with the same equalities as containsText.
-// Returns the start and end in the text as written.
+// Moves from position over the marks that the text has too, also behind spaces.
+function takeMarks(text: string, position: number, marks: string[], step: 1 | -1): number {
+  let taken = position;
+  let next = position;
+  for (const mark of marks) {
+    do next += step;
+    while (/\s/.test(text[next] ?? ""));
+    if (normalizeText(text[next] ?? "") !== mark) break;
+    taken = next;
+  }
+  return taken;
+}
+
+// Finds part in text as whole words, comparing only letters and numbers.
+// Returns the start and end in the text as written, with the marks part starts or ends with.
 export function findWords(text: string, part: string, from: number): { start: number; end: number } | undefined {
-  const wanted = joinHyphenated(normalizeText(part));
-  // Trying every slice is slow for a long part, so a missing part is ruled out first.
-  if (!looseText(normalizeText(text.slice(from))).includes(looseText(wanted))) return undefined;
+  const wanted = lettersOf(part).letters;
+  if (wanted === "") return undefined;
+  const { letters, starts, ends } = lettersOf(text);
   const inside = insideWords(text);
-  for (let start = from; start < text.length; start++) {
-    if (inside.has(start) || /\s/.test(text[start])) continue;
-    for (let end = start + 1; end <= text.length; end++) {
-      if (inside.has(end) || /\s/.test(text[end - 1])) continue;
-      const candidate = joinHyphenated(normalizeText(text.slice(start, end)));
-      if (candidate === wanted) return { start, end };
-      if (candidate.length > wanted.length) break;
-    }
+  for (let at = letters.indexOf(wanted); at !== -1; at = letters.indexOf(wanted, at + 1)) {
+    const after = at + wanted.length;
+    const start = starts[at];
+    const end = ends[after - 1];
+    // One character can stand for several letters ("ﬁ"), which cannot be cut apart.
+    if (start < from || starts[at - 1] === start || ends[after] === end) continue;
+    if (inside.has(start) || inside.has(end)) continue;
+
+    const normalizedPart = normalizeText(part).replace(/ /g, "");
+    const before = [...(normalizedPart.match(/^[^\p{L}\p{N}]*/u)?.[0] ?? "")].reverse();
+    const behind = [...(normalizedPart.match(/[^\p{L}\p{M}\p{N}]*$/u)?.[0] ?? "")];
+    return { start: takeMarks(text, start, before, -1), end: takeMarks(text, end - 1, behind, 1) + 1 };
   }
   return undefined;
 }

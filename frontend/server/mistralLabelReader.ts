@@ -132,17 +132,17 @@ function dropRepeats(results: unknown): unknown {
 }
 
 // The items only mark where the list begins and ends, so a skipped or rewritten word stays in the text.
+// A missing first or last item opens that end, so that no ingredient is cut off.
 function cutIngredientsText(text: string, items: string[]): string {
-  let start: number | undefined;
+  const found: ({ start: number; end: number } | undefined)[] = [];
   let end = 0;
-  for (const item of items) {
-    const found = findWords(text, item, end);
-    if (!found) continue;
-    start ??= found.start;
-    end = found.end;
+  for (const item of items.filter((item) => /[\p{L}\p{N}]/u.test(normalizeText(item)))) {
+    const place = findWords(text, item, end);
+    end = place?.end ?? end;
+    found.push(place);
   }
-  if (start === undefined) throw new MistralReaderError("No ingredient item is in the OCR text");
-  return text.slice(start, end);
+  if (!found.some(Boolean)) throw new MistralReaderError("No ingredient item is in the OCR text");
+  return text.slice(found[0]?.start ?? 0, found.at(-1) ? end : text.length);
 }
 
 // checkLabel checks the rest of the reading.
