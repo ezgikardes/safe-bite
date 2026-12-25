@@ -36,6 +36,7 @@ Adım a'nın kaydı git geçmişinde (`loop-start-1a`).
 | L4-2 | L4'te bulundu: yan giden fotoğraf ve fazla kolay "bulanık" (B37-B38) | `scripts/orientation.ts`: EXIF yönü okunuyor ve EXIF siliniyor. `scripts/tryLabels.ts`: fotoğraf dik çevrilip EXIF'siz gönderiliyor. `mistralLabelReader.ts`: talimat, `unreadable` demeden önce okumayı denemesini istiyor (etkisi ancak gerçek çağrıda görülür). Başlangıç etiketi `loop-start-1b5` | 91/91, build ve lint geçti |
 | L4-3 | L4'te bulundu: yarım fotoğrafta model eksik kelimeleri uydurup `not_found` dedi (B39-B40) | `mistralLabelReader.ts`: cevap `{ linesLeavePhoto, reading }` biçiminde isteniyor; satırlar fotoğraftan taşıyorsa ve okuma `ok` ise `cut_off` dönüyor; talimata bu soru eklendi. Başlangıç etiketi `loop-start-1b6` | 95/95, build ve lint geçti |
 | L4-4 | L4'te bulundu: "basilico 21%" metne yazılmadı, `basil` `not_found` çıktı (B30) | `mistralLabelReader.ts`: talimat içindekiler listesini kelime kelime, atlamadan yazdırıyor (etkisi ancak gerçek çağrıda görülür). `scripts/usage.ts`: çağrı sınırı 100'den 150'ye çıktı. Başlangıç etiketi `loop-start-1b7` | 95/95, build ve lint geçti |
+| L4-5 | L4'te bulundu: tek çağrıda model maddeleri atlıyordu (B21-B27, B29, B30, B39-B43) | `mistralLabelReader.ts`: önce OCR 3 okuyor, sonra 8B metinde arıyor; okunamayan fotoğraf aramadan önce eleniyor. `scripts/usage.ts`: OCR sayfa ücreti, çağrı sınırı 200. `scripts/tryLabels.ts`: her çağrı `usage.csv`'ye ayrı satır, fotoğraf başına 2 planlı çağrı. Başlangıç etiketi `loop-start-1b8` `mistralLabelReader.ts`: OCR isteği artık `confidence_scores_granularity: "word"` (spec adım b), çünkü `page` ortalaması uydurulmuş metne yüksek puan veriyor; okunan alan aynı. Başlangıç etiketi `loop-start-1b9` | 110/110, build ve lint geçti. Etkisi ancak gerçek çağrıda görülür |
 
 ## Kararlar
 
@@ -50,5 +51,7 @@ Adım a'nın kaydı git geçmişinde (`loop-start-1a`).
 - **Grup 8:** Okuyucu seçimi ve deneme komutunun ana akışı için otomatik test yok (spec öyle). Son turda yazılır,
   `verifier` ve elle deneme kontrol eder.
 - **Varsayılan model 8B (kullanıcı onayladı):** 3B, L3 etiketindeki "getrocknete Tomaten"i hiç okumadı ve `not_found` dedi.
+- **Okuma OCR 3, arama 8B (kullanıcı onayladı):** tek çağrıda model etiketteki maddeleri atlayabiliyordu. Ayrıntı spec'te,
+  "Neden iki çağrı".
 - **Eser miktar cümlesi kodla atlanmıyor (kullanıcı onayladı):** her dil için ayrı kalıp gerekir. Bedeli en fazla
   fazladan `found`.

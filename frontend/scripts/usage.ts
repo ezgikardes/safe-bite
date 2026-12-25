@@ -1,4 +1,4 @@
-export const CALL_LIMIT = 150;
+export const CALL_LIMIT = 200;
 
 // Dollars per 1 million tokens, same price for input and output.
 const PRICE_PER_MILLION_USD: Record<string, number> = {
@@ -7,7 +7,16 @@ const PRICE_PER_MILLION_USD: Record<string, number> = {
   "ministral-14b-2512": 0.2,
 };
 
-export function estimateCostCents(model: string, promptTokens: number, completionTokens: number): number | "unknown" {
+// OCR is priced per page instead.
+const CENTS_PER_PAGE: Record<string, number> = { "mistral-ocr-2512": 0.2 };
+
+export function estimateCostCents(
+  model: string,
+  promptTokens: number,
+  completionTokens: number,
+  pages = 0,
+): number | "unknown" {
+  if (Object.hasOwn(CENTS_PER_PAGE, model)) return pages * CENTS_PER_PAGE[model];
   if (!Object.hasOwn(PRICE_PER_MILLION_USD, model)) return "unknown";
   const dollars = ((promptTokens + completionTokens) * PRICE_PER_MILLION_USD[model]) / 1_000_000;
   return dollars * 100;
@@ -15,9 +24,9 @@ export function estimateCostCents(model: string, promptTokens: number, completio
 
 export function checkCallLimit(
   previousCalls: number,
-  photoCount: number,
+  plannedCalls: number,
 ): { allowed: true } | { allowed: false; remaining: number } {
-  if (previousCalls + photoCount <= CALL_LIMIT) return { allowed: true };
+  if (previousCalls + plannedCalls <= CALL_LIMIT) return { allowed: true };
   return { allowed: false, remaining: Math.max(0, CALL_LIMIT - previousCalls) };
 }
 

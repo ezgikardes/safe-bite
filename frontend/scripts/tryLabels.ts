@@ -27,7 +27,12 @@ function formatCost(cost: number | "unknown"): string {
   return cost === "unknown" ? "unknown" : `${cost.toFixed(4)} cents`;
 }
 
+function formatTotal(cost: number, unknownCalls: number): string {
+  return unknownCalls === 0 ? formatCost(cost) : `at least ${formatCost(cost)}, ${unknownCalls} unknown`;
+}
+
 const MAX_SIDE = 1540;
+const CALLS_PER_PHOTO = 2;
 
 // The handler hides why it rejected an answer, so the same answer is checked again to get the reason.
 function rejectionReason(reading: unknown, triggers: string[]): string | undefined {
@@ -89,9 +94,9 @@ export async function main(): Promise<void> {
 
   const csvPath = join(PHOTO_DIR, "usage.csv");
   const previousCalls = await readFile(csvPath, "utf8").then(countCalls, () => 0);
-  const limit = checkCallLimit(previousCalls, photos.length);
+  const limit = checkCallLimit(previousCalls, photos.length * CALLS_PER_PHOTO);
   if (!limit.allowed) {
-    console.error(`Stopped without calling Mistral: ${photos.length} photos would pass the call limit. ${limit.remaining} calls left.`);
+    console.error(`Stopped without calling Mistral: ${photos.length} photos (${CALLS_PER_PHOTO} calls each) would pass the call limit. ${limit.remaining} calls left.`);
     process.exitCode = 1;
     return;
   }
@@ -103,13 +108,16 @@ export async function main(): Promise<void> {
   try {
     for (const [index, name] of photos.entries()) {
       console.log(`\n=== ${name} (model ${model}) ===`);
-      let usage: MistralUsage | undefined;
+      const calls: { model: string; usage?: MistralUsage }[] = [];
       let lastError: unknown;
       let answered: { reading: unknown; triggers: string[] } | undefined;
-      let called = false;
-      const mistral = createMistralLabelReader({ apiKey, model, onUsage: (value) => (usage = value) });
+      const mistral = createMistralLabelReader({
+        apiKey,
+        model,
+        onCall: (callModel) => calls.push({ model: callModel }),
+        onUsage: (usage) => (calls[calls.length - 1].usage = usage),
+      });
       const reader: LabelReader = async (request, signal) => {
-        called = true;
         try {
           const reading = await mistral(request, signal);
           answered = { reading, triggers: request.triggers };
@@ -154,25 +162,32 @@ export async function main(): Promise<void> {
         console.log(`Error (HTTP ${response.status}, ${body.error?.code}): ${detail}`);
       }
 
-      if (called) {
+      let photoCost = 0;
+      let photoUnknown = 0;
+      // One row per request, also without a usage report, so that the call limit counts it.
+      for (const call of calls) {
+        const { usage } = call;
         const prompt = usage ? usage.promptTokens : "unknown";
         const completion = usage ? usage.completionTokens : "unknown";
-        const cost = usage ? estimateCostCents(model, usage.promptTokens, usage.completionTokens) : "unknown";
-        console.log(`Tokens: ${prompt} in, ${completion} out. Estimated cost: ${formatCost(cost)}`);
+        const cost = usage ? estimateCostCents(call.model, usage.promptTokens, usage.completionTokens, usage.pages) : "unknown";
+        console.log(`${call.model}: ${prompt} tokens in, ${completion} out, ${usage ? usage.pages : "unknown"} pages. Estimated cost: ${formatCost(cost)}`);
         totalCalls += 1;
-        if (cost === "unknown") unknownCalls += 1;
-        else totalCost += cost;
+        if (cost === "unknown") photoUnknown += 1;
+        else photoCost += cost;
         try {
           await readFile(csvPath, "utf8");
         } catch {
           await writeFile(csvPath, `${CSV_HEADER}\n`);
         }
-        await appendFile(csvPath, `${formatUsageRow(new Date(), name, model, prompt, completion, cost)}\n`);
+        await appendFile(csvPath, `${formatUsageRow(new Date(), name, call.model, prompt, completion, cost)}\n`);
       }
+      console.log(`Photo: ${calls.length} calls, estimated cost ${formatTotal(photoCost, photoUnknown)}`);
+      totalCost += photoCost;
+      unknownCalls += photoUnknown;
     }
   } finally {
     await rm(tempDir, { recursive: true, force: true });
   }
 
-  console.log(`\nTotal: ${totalCalls} calls, estimated cost ${unknownCalls === 0 ? formatCost(totalCost) : `at least ${formatCost(totalCost)}, ${unknownCalls} unknown`}`);
+  console.log(`\nTotal: ${totalCalls} calls, estimated cost ${formatTotal(totalCost, unknownCalls)}`);
 }
