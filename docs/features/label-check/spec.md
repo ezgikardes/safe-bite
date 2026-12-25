@@ -86,7 +86,8 @@ Etiket okunamadıysa yalnızca nedeni vardır, sonuç yoktur.
 - Okunamayan etiket veya hata hiçbir zaman `not_found` olarak dönmez.
 - İçindekiler metninde tam kelime olarak geçen trigger her zaman `found` olur.
 - Gösterilen her eşleşme okunan metinde gerçekten geçer.
-- Eser miktar uyarısı hiçbir sonucu değiştirmez.
+- Eser miktar uyarısı hiçbir sonucu değiştirmez. **İstisna (adım b'de görüldü):** model uyarı cümlesini içindekiler
+  metnine karıştırırsa, orada geçen trigger fazladan `found` çıkabilir. Hiçbir zaman fazladan `not_found` çıkmaz.
 - Fotoğraf, trigger'lar ve etiket metni loglara yazılmaz. `502` ve `504` için yalnızca hata kodu ve hatanın türü yazılır.
 
 ## Hata durumları
@@ -206,7 +207,7 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
   cevap biçiminin JSON şeması (`strict: true`). Cevap en fazla 1.500 token olabilir (`max_tokens`). **Neden:** bir
   çağrının en yüksek ücretini sınırlamak. Talimat metni uygulayana bırakılır (tasarım belgesi).
 - Endpoint'in iptal sinyali `fetch`'e verilir, 30 saniye dolunca Mistral isteği de kesilir.
-- Mistral'in cevabındaki JSON olduğu gibi `checkLabel`'a gider. Denetim adım a'daki gibidir.
+- Mistral'in cevabındaki JSON olduğu gibi `checkLabel`'a gider. Denetim adım a'daki gibidir, aşağıdaki iki kural dışında.
 - Token sayıları (`usage`) isteyen olursa bir callback ile verilir. Bunu yalnızca deneme komutu kullanır.
 - Okuyucu şu durumlarda hata fırlatır, endpoint `502` döner: anahtar yok (Mistral çağrılmaz), Mistral 2xx dışında bir
   durum döner, `finish_reason` `stop` değil (cevap yarıda kesildi), cevap JSON değil veya beklenen yerde değil.
@@ -223,12 +224,21 @@ tireyle bölünen kelime ("getrockne- te"), birleşik haliyle ("getrocknete") ay
 - Kullanıcıya dönen etiket metni değişmez.
 - **Neden:** Almanca etiketlerde kelimeler sık bölünür. L3'te doğru okunan bir etiket bu yüzden reddedildi.
 
+**Etikette olmayan alıntı** (L3'te bulundu, `checkLabel`): yapay zekânın bir eşleşmesi etiket metninde geçmiyorsa yalnızca
+o eşleşme atılır, cevabın geri kalanı kullanılır.
+
+- `found` veya `possible` sonucun geçerli eşleşmesi kalmazsa bütün cevap yine reddedilir.
+- `not_found` sonucunda eşleşme varsa, eşleşme etikette olmasa bile cevap yine reddedilir. Atma işlemi bu çelişkiyi
+  gizlemez.
+- **Neden:** Model doğru bir eşleşmenin yanına kısaltılmış bir alıntı ekledi ("Gewürzmischung*: (Chili*, ...)"). Doğru
+  bulunan trigger'lar da bu yüzden kayboldu.
+
 **Ayarlar** (ortam değişkeni):
 
 | Ad | Zorunlu | Ne işe yarar |
 |---|---|---|
 | `MISTRAL_API_KEY` | Evet | Mistral anahtarı. `VITE_` ile başlamaz, tarayıcıya gitmez |
-| `MISTRAL_MODEL` | Hayır | Varsayılan `ministral-3b-2512`. 8B ve 14B denemesi için |
+| `MISTRAL_MODEL` | Hayır | Varsayılan `ministral-8b-2512`. 14B denemesi için. **Neden 8B:** L3'te 3B etiketteki domatesi hiç okumadı ve `not_found` dedi |
 | `LABEL_READER` | Hayır | `fake` ise sahte okuyucu kullanılır. Yalnızca testler kullanır |
 
 **Anahtarı nereye yazacaksın:** `frontend/.env.local` dosyasına, tek satır:
@@ -265,7 +275,7 @@ frontend/label-photos/        ← git'e girmez (.gitignore'a eklenir)
 - Her fotoğraf macOS'taki `sips` ile JPEG'e çevrilir ve uzun kenarı 1540 piksel olacak şekilde küçültülür. Adım c'de
   tarayıcı da aynısını yapar. Asıl fotoğraflar değişmez.
 - Fotoğraf, adım a'daki endpoint mantığından ve Mistral okuyucusundan geçer. Yani denetimler de çalışır.
-- Model `MISTRAL_MODEL` ile seçilir: `MISTRAL_MODEL=ministral-8b-2512 npm run try-labels`.
+- Model `MISTRAL_MODEL` ile seçilir: `MISTRAL_MODEL=ministral-14b-2512 npm run try-labels`.
 - Her fotoğraf için ekrana yazılır: dosya adı, model, her trigger'ın sonucu ve eşleşmeleri, eser miktar notu, okunan
   metin veya okunamama nedeni ya da hata, token sayıları ve **tahmini ücret** (sent). Sonda toplam çağrı ve ücret.
 - Ücret: token × modelin fiyatı (yukarıdaki tablo). Bilinmeyen bir model için ücret "unknown" yazar.
@@ -315,8 +325,8 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 
 | # | Durum | Ne yapılır | Ne beklenir |
 |---|---|---|---|
-| B21 | Mistral'e giden istek | `tomato`, `süt` ve bir JPEG ile okunur | Adres Mistral'in chat completions adresi, `Authorization: Bearer <anahtar>`, model `ministral-3b-2512`, fotoğraf `data:image/jpeg;base64,` ile başlar, iki trigger da istekte, `response_format.type` `json_schema` ve `strict: true`, `max_tokens` 1500, endpoint'in sinyali `fetch`'e verilmiş |
-| B22 | Model ayarı | `ministral-8b-2512` modeliyle okunur | İstekteki model `ministral-8b-2512` |
+| B21 | Mistral'e giden istek | `tomato`, `süt` ve bir JPEG ile okunur | Adres Mistral'in chat completions adresi, `Authorization: Bearer <anahtar>`, model `ministral-8b-2512`, fotoğraf `data:image/jpeg;base64,` ile başlar, iki trigger da istekte, `response_format.type` `json_schema` ve `strict: true`, `max_tokens` 1500, endpoint'in sinyali `fetch`'e verilmiş |
+| B22 | Model ayarı | `ministral-14b-2512` modeliyle okunur | İstekteki model `ministral-14b-2512` |
 | B23 | Geçerli cevap | Mistral içeriği JSON olan bir cevap döner | Okuyucu bu JSON'u döner. Callback'e giriş ve çıkış token sayıları gelir |
 | B24 | Anahtar yok | Boş anahtarla okunur | Hata fırlatılır, `fetch` hiç çağrılmaz |
 | B25 | Mistral'in cevabı kullanılamaz (5 örnek) | `401`, `429`, `500` durumu, `finish_reason: "length"`, JSON olmayan içerik | Hepsinde hata fırlatılır. Hatanın adında ve mesajında anahtar ve trigger yok |
@@ -356,13 +366,20 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 | B33 | L3'teki cevap | Metinde "getrockne- te Tomaten*", `tomato` eşleşmesinde "getrocknete Tomaten*" | Reddedilmez, `tomato` `found`, dönen etiket metni aynı |
 | B34 | Yapay zekâ bölünmüş kelimeyi kaçırır | Trigger "Paprikapulver", metinde "Paprika- pulver scharf", yapay zekâ `not_found` der | `found`, neden "Written on the label" |
 
+**Backend, `frontend/tests/checkLabel.test.ts`** (`describe("quotes that are not on the label")`):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B35 | Geçerli eşleşmenin yanında etikette olmayan alıntı | `hot pepper` `possible`: "Gewürze" ve "Gewürze (Chili, ...)"; `tomato` `found`: "Tomatenmark" | Reddedilmez. `hot pepper` `possible` ve yalnızca "Gewürze" eşleşmesi, `tomato` değişmez |
+| B36 | `not_found` yanında etikette olmayan alıntı | `tomato` `not_found`, eşleşme "Ketchup" | Cevap reddedilir |
+
 **Elle** (`frontend/` içinde, `.env.local` hazırken):
 
 | # | Yap | Gör |
 |---|---|---|
 | L3 | `label-photos/` içine bir net etiket koy, `npm run try-labels` | Sonuç, token sayıları ve ücret görünür. `usage.csv`'de bir satır. Şemalı cevap fotoğrafla çalışır |
-| L4 | Yaklaşık 10 etiketi 3B ile dene. Aralarında: "Tomatenmark", "Molkenpulver", yalnızca "Gewürze" veya "Aroma", "Kann Spuren von ... enthalten", bir bulanık ve bir yarım fotoğraf. `triggers.txt`: `tomato`, `süt`, `hot pepper`, `hazelnut` ve kendi trigger'ların | `tomato` → `found`, `süt` → `found`, `hot pepper` → `possible`, fındık yalnızca not olarak. Bulanık ve yarım fotoğraf okunamadı der. Etikette olan hiçbir trigger `not_found` olmaz |
-| L5 | L4'te bir trigger yanlışlıkla `not_found` çıktıysa aynı fotoğrafları `MISTRAL_MODEL=ministral-8b-2512`, gerekirse `ministral-14b-2512` ile dene | Hangi modelin yettiği PR'a ve `docs/mvp.md`'ye yazılır. Varsayılan model o olur |
+| L4 | Yaklaşık 10 etiketi varsayılan model (8B) ile dene. Aralarında: "Tomatenmark", "Molkenpulver", yalnızca "Gewürze" veya "Aroma", "Kann Spuren von ... enthalten", bir bulanık ve bir yarım fotoğraf. `triggers.txt`: `tomato`, `süt`, `hot pepper`, `hazelnut` ve kendi trigger'ların | `tomato` → `found`, `süt` → `found`, `hot pepper` → `possible`, fındık yalnızca not olarak. Bulanık ve yarım fotoğraf okunamadı der. Etikette olan hiçbir trigger `not_found` olmaz |
+| L5 | L4'te bir trigger yanlışlıkla `not_found` çıktıysa aynı fotoğrafları `MISTRAL_MODEL=ministral-14b-2512` ile dene | Hangi modelin yettiği PR'a ve `docs/mvp.md`'ye yazılır. Varsayılan model o olur |
 | L6 | `npm run dev` açıkken bir etiket fotoğrafını `curl` ile `/api/check-label`'a gönder (komut aşağıda) | Gerçek sonuç gelir. Terminaldeki logda anahtar, trigger ve etiket metni yok |
 | L7 | `git status` | `label-photos/` ve `.env.local` görünmez |
 
@@ -380,10 +397,10 @@ L1 bu adımda geçerliliğini yitirir: dev sunucusu artık gerçek Mistral'i ça
 
 | Ne | Çağrı | Tahmini ücret |
 |---|---|---|
-| L3: ilk deneme | 1 | 0,05 sent |
-| L4: 10 etiket, 3B | 10 | 0,5 sent |
-| L5: gerekirse 8B, sonra 14B | 10 + 10 | 0,7 + 0,9 sent |
-| Yeniden çekilen fotoğraflar | 7'ye kadar | 0,6 sent'e kadar |
+| L3: ilk denemeler ve düzeltmelerin kontrolü | 14 | 0,7 sent |
+| L4: 10 etiket, 8B | 10 | 0,6 sent |
+| L5: gerekirse 14B | 10 | 0,8 sent |
+| Yeniden çekilen fotoğraflar | 4'e kadar | 0,3 sent'e kadar |
 | L6: `curl` | 2 | 0,1 sent |
 | **En fazla** | **40** (komutla 38, `curl` ile 2) | **yaklaşık 3 sent.** En kötü durumda (40 çağrı da 14B, cevap 1.500 token) **5 sent** |
 

@@ -44,7 +44,8 @@ Not suitable for severe allergies.
 - **Kod, yapay zekâyı denetler:**
   - Trigger okunan içindekiler metninde birebir geçiyorsa, yapay zekâ ne derse desin sonuç "Found" olur.
     Büyük/küçük harf fark etmez, ama tam kelime aranır: "ei" (yumurta), "Weizen" içinde bulunmuş sayılmaz.
-  - Yapay zekânın eşleşme diye gösterdiği kelime okunan metinde gerçekten geçmiyorsa cevap kullanılmaz, hata döner.
+  - Yapay zekânın eşleşme diye gösterdiği kelime okunan metinde gerçekten geçmiyorsa o eşleşme atılır. Geçerli
+    eşleşme kalmazsa cevap kullanılmaz, hata döner.
 - **Okunan metin gösterilir**, kullanıcı kendisi kontrol edebilir. (Öneri)
 
 ## Kapsam dışı
@@ -138,7 +139,7 @@ Aşağıdakilerden biri bozuksa cevap kullanılmaz, hata döner:
 - Her trigger için tam olarak bir sonuç var.
 - `ok` ise içindekiler listesi boş değil.
 - `found` ve `possible` sonuçlarının en az bir eşleşmesi var.
-- Gösterilen her eşleşme, okunan metinde gerçekten geçiyor.
+- `found` ve `possible` sonuçlarının en az bir eşleşmesi okunan metinde gerçekten geçiyor. Geçmeyen eşleşme gösterilmez.
 - `not_found` sonucunda eşleşme yok. Varsa cevap kendiyle çelişiyordur.
 - Cevap yarıda kesilmemiş.
 
@@ -146,6 +147,8 @@ Etiketteki yazı talimat değil, veri olarak ele alınır.
 
 ### Model ve ücret
 
+- **Karar (2026-12-25, adım b):** varsayılan model `ministral-8b-2512`. 3B, ilk gerçek etikette bir içindekiler maddesini
+  hiç okumadı. 8B ile çağrı başına yaklaşık 0,055 sent. Aşağıdakiler ilk değerlendirmedir.
 - **Mistral'in fotoğraf okuyabilen en ucuz modeli:** Ministral 3 3B (`ministral-3b-2512`).
   1 milyon token için giriş ve çıkış 0,10 dolar ([fiyatlar](https://docs.mistral.ai/inference/pricing)).
 - Fotoğraf başına tahmin: **yaklaşık 0,05 sent (ABD doları)**, yani 1000 fotoğraf yaklaşık 50 sent.
