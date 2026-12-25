@@ -109,17 +109,16 @@ describe("Mistral reader", () => {
     vi.unstubAllGlobals();
   });
 
-  const mistralReading = {
-    status: "ok",
-    ingredientsText: "Tomato, Salt",
-    ingredients: [
-      { original: "Tomato", english: "tomato" },
-      { original: "Salt", english: "salt" },
-    ],
+  const searchAnswer = {
+    ingredientItems: ["Tomato", "Salt"],
     results: [
       { trigger: "tomato", verdict: "possible", matches: [{ original: "Tomato", english: "tomato", reason: "Maybe" }] },
     ],
     traces: [],
+    ingredients: [
+      { original: "Tomato", english: "tomato" },
+      { original: "Salt", english: "salt" },
+    ],
   };
 
   function readWithMistral() {
@@ -137,12 +136,19 @@ describe("Mistral reader", () => {
   it("B26 turns a word written on the label into found", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        Response.json({
-          choices: [{ message: { content: JSON.stringify({ linesLeavePhoto: false, reading: mistralReading }) }, finish_reason: "stop" }],
+      vi.fn<typeof fetch>(async (input) => {
+        if (input === "https://api.mistral.ai/v1/ocr") {
+          return Response.json({
+            pages: [{ index: 0, markdown: "Tomato, Salt", confidence_scores: { average_page_confidence_score: 0.95 } }],
+            model: "mistral-ocr-2512",
+            usage_info: { pages_processed: 1 },
+          });
+        }
+        return Response.json({
+          choices: [{ message: { content: JSON.stringify(searchAnswer) }, finish_reason: "stop" }],
           usage: { prompt_tokens: 10, completion_tokens: 10 },
-        }),
-      ),
+        });
+      }),
     );
     const response = await send();
     expect(response.status).toBe(200);

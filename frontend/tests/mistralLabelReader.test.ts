@@ -2,133 +2,246 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMistralLabelReader, DEFAULT_MODEL } from "../server/mistralLabelReader.js";
 import type { LabelReader } from "../server/types.js";
 
+const OCR_URL = "https://api.mistral.ai/v1/ocr";
+const CHAT_URL = "https://api.mistral.ai/v1/chat/completions";
+
 const apiKey = "sk-test-key-12345";
 const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString("base64");
 const triggers = ["tomato", "süt"];
+const labelText = "Zutaten: Weizenmehl, Tomatenmark, Salz";
+
+const ingredients = [
+  { original: "Weizenmehl", english: "wheat flour" },
+  { original: "Tomatenmark", english: "tomato paste" },
+];
+const tomato = {
+  trigger: "tomato",
+  verdict: "found",
+  matches: [{ original: "Tomatenmark", english: "tomato paste", reason: "Made from tomatoes" }],
+};
+const milk = { trigger: "süt", verdict: "not_found", matches: [] };
+
+// The second list is in another language, so it is in the items but not in "ingredients".
+const searchAnswer = {
+  ingredientItems: ["Weizenmehl", "Tomatenmark", "farine de blé", "concentré de tomate"],
+  results: [tomato, milk],
+  traces: ["nuts"],
+  ingredients,
+};
 
 const reading = {
   status: "ok",
-  ingredientsText: "Weizenmehl, Tomatenmark",
-  ingredients: [
-    { original: "Weizenmehl", english: "wheat flour" },
-    { original: "Tomatenmark", english: "tomato paste" },
-  ],
-  results: [
-    { trigger: "tomato", verdict: "found", matches: [{ original: "Tomatenmark", english: "tomato paste", reason: "Made from tomatoes" }] },
-    { trigger: "süt", verdict: "not_found", matches: [] },
-  ],
-  traces: [],
+  ingredientsText: "Weizenmehl, Tomatenmark, farine de blé, concentré de tomate",
+  ingredients,
+  results: [tomato, milk],
+  traces: ["nuts"],
 };
 
-// Mistral wraps the reading with the answer to "do ingredient lines leave the photo?".
-function wrapped(value: unknown, linesLeavePhoto: unknown = false) {
-  return JSON.stringify({ linesLeavePhoto, reading: value });
+function ocrAnswer(markdown = labelText, score = 0.95) {
+  return Response.json({
+    pages: [{ index: 0, markdown, confidence_scores: { average_page_confidence_score: score } }],
+    model: "mistral-ocr-2512",
+    usage_info: { pages_processed: 1 },
+  });
 }
 
-function mistralAnswer(content: string, finishReason = "stop") {
+function chatAnswer(content: string = JSON.stringify(searchAnswer), finishReason = "stop") {
   return Response.json({
     choices: [{ message: { content }, finish_reason: finishReason }],
     usage: { prompt_tokens: 4000, completion_tokens: 500 },
   });
 }
 
-function stubFetch(answer: () => Response = () => mistralAnswer(wrapped(reading))) {
-  const fetchMock = vi.fn<typeof fetch>(async () => answer());
+// Answers by address, so each test only replaces the answer it cares about.
+function stubFetch({ ocr = () => ocrAnswer(), chat = () => chatAnswer() }: { ocr?: () => Response; chat?: () => Response } = {}) {
+  const fetchMock = vi.fn<typeof fetch>(async (input) => {
+    if (input === OCR_URL) return ocr();
+    if (input === CHAT_URL) return chat();
+    throw new Error("Unexpected address");
+  });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
 
+type FetchMock = ReturnType<typeof stubFetch>;
+
+function bodyOf(fetchMock: FetchMock, call: number) {
+  return JSON.parse(String(fetchMock.mock.calls[call][1]?.body));
+}
+
+// The text of every message except the instructions.
+function dataSentToSearch(fetchMock: FetchMock): string {
+  const messages = bodyOf(fetchMock, 1).messages as { role: string; content: string | { text?: string }[] }[];
+  return messages
+    .filter((message) => message.role !== "system")
+    .map(({ content }) => (typeof content === "string" ? content : content.map((part) => part.text ?? "").join("\n")))
+    .join("\n");
+}
+
+const read = (readLabel: LabelReader = createMistralLabelReader({ apiKey })) =>
+  readLabel({ image, triggers }, new AbortController().signal);
+
 afterEach(() => void vi.unstubAllGlobals());
 
-describe("request", () => {
-  it("B21 sends the photo and triggers to Mistral", async () => {
+describe("requests", () => {
+  it("B21 reads the photo with OCR and then searches the text", async () => {
     const fetchMock = stubFetch();
     const signal = new AbortController().signal;
-    const sentTriggers = ["zz-test-trigger", "süt"];
-    await createMistralLabelReader({ apiKey })({ image, triggers: sentTriggers }, signal);
+    await createMistralLabelReader({ apiKey })({ image, triggers }, signal);
 
-    expect(fetchMock).toHaveBeenCalledOnce();
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://api.mistral.ai/v1/chat/completions");
-    const headers = new Headers(init?.headers);
-    expect(headers.get("authorization")).toBe(`Bearer ${apiKey}`);
-    const text = String(init?.body);
-    const body = JSON.parse(text);
-    expect(body.model).toBe("ministral-8b-2512");
-    expect(text).toContain(`data:image/jpeg;base64,${image}`);
-    expect(text).toContain("zz-test-trigger");
-    expect(text).toContain("süt");
-    expect(body.response_format.type).toBe("json_schema");
-    expect(body.response_format.json_schema.strict).toBe(true);
-    const { schema } = body.response_format.json_schema;
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([OCR_URL, CHAT_URL]);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init?.method).toBe("POST");
+      expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${apiKey}`);
+      expect(init?.signal).toBe(signal);
+    }
+
+    const ocr = bodyOf(fetchMock, 0);
+    expect(ocr.model).toBe("mistral-ocr-2512");
+    expect(ocr.document).toEqual({ type: "image_url", image_url: `data:image/jpeg;base64,${image}` });
+    expect(ocr.confidence_scores_granularity).toBe("page");
+    expect(String(fetchMock.mock.calls[0][1]?.body)).not.toMatch(/tomato|süt/);
+
+    const search = bodyOf(fetchMock, 1);
+    expect(search.model).toBe("ministral-8b-2512");
+    const data = dataSentToSearch(fetchMock);
+    expect(data).toContain(labelText);
+    expect(data).toContain("tomato");
+    expect(data).toContain("süt");
+    const text = String(fetchMock.mock.calls[1][1]?.body);
+    expect(text).not.toContain(image);
+    expect(text).not.toContain("data:image");
+    expect(search.response_format.type).toBe("json_schema");
+    expect(search.response_format.json_schema.strict).toBe(true);
+    const { schema } = search.response_format.json_schema;
     expect(schema.type).toBe("object");
-    expect(Object.keys(schema.properties)).toEqual(["linesLeavePhoto", "reading"]);
-    expect(schema.properties.linesLeavePhoto.type).toBe("boolean");
-    expect([...schema.required].sort()).toEqual(["linesLeavePhoto", "reading"]);
-    expect(body.max_tokens).toBe(1500);
-    expect(init?.signal).toBe(signal);
+    const fields = ["ingredientItems", "ingredients", "results", "traces"];
+    expect(Object.keys(schema.properties).sort()).toEqual(fields);
+    expect([...schema.required].sort()).toEqual(fields);
+    expect(search.max_tokens).toBe(3000);
   });
 
-  it("B22 uses the model from the options", async () => {
+  it("B22 uses the model from the options for the search only", async () => {
     const fetchMock = stubFetch();
-    await createMistralLabelReader({ apiKey, model: "ministral-14b-2512" })({ image, triggers }, new AbortController().signal);
+    await read(createMistralLabelReader({ apiKey, model: "ministral-14b-2512" }));
     expect(DEFAULT_MODEL).toBe("ministral-8b-2512");
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).model).toBe("ministral-14b-2512");
+    expect(bodyOf(fetchMock, 0).model).toBe("mistral-ocr-2512");
+    expect(bodyOf(fetchMock, 1).model).toBe("ministral-14b-2512");
   });
 });
 
 describe("valid answer", () => {
-  it("B23 returns the parsed JSON and reports token counts", async () => {
+  it("B23 returns the reading and reports the usage of both calls", async () => {
     stubFetch();
     const onUsage = vi.fn();
-    const result = await createMistralLabelReader({ apiKey, onUsage })({ image, triggers }, new AbortController().signal);
-    expect(result).toEqual(reading);
-    expect(onUsage).toHaveBeenCalledWith({ promptTokens: 4000, completionTokens: 500 });
+    expect(await read(createMistralLabelReader({ apiKey, onUsage }))).toEqual(reading);
+    expect(onUsage.mock.calls).toEqual([
+      [{ model: "mistral-ocr-2512", promptTokens: 0, completionTokens: 0, pages: 1 }],
+      [{ model: "ministral-8b-2512", promptTokens: 4000, completionTokens: 500, pages: 0 }],
+    ]);
   });
 });
 
-describe("cut off photo", () => {
-  const read = (onUsage?: () => void) =>
-    createMistralLabelReader({ apiKey, onUsage })({ image, triggers }, new AbortController().signal);
-
-  it("B39 answers cut_off when ingredient lines leave the photo", async () => {
-    stubFetch(() => mistralAnswer(wrapped(reading, true)));
+describe("unreadable photo", () => {
+  it.each<[string, string, number, "blurry" | "cut_off" | "no_ingredients"]>([
+    ["a score of 0.79", labelText, 0.79, "blurry"],
+    ["empty text", "", 0.95, "no_ingredients"],
+    ["only an image line", "![img-0.jpeg](img-0.jpeg)", 0.95, "no_ingredients"],
+    ["text ending with a comma", "Zutaten: Weizenmehl, Salz,", 0.95, "cut_off"],
+    ["text ending with a hyphen", "Zutaten: Weizenmehl, Toma-", 0.95, "cut_off"],
+    ["text ending with an open parenthesis", "Zutaten: Weizenmehl, Gewürze (", 0.95, "cut_off"],
+    ["empty text and a score of 0.5", "", 0.5, "no_ingredients"],
+    ["text ending with a comma and a score of 0.5", "Zutaten: Weizenmehl, Salz,", 0.5, "blurry"],
+  ])("B39 stops after OCR for %s", async (_name, markdown, score, reason) => {
+    const fetchMock = stubFetch({ ocr: () => ocrAnswer(markdown, score) });
     const onUsage = vi.fn();
-    expect(await read(onUsage)).toEqual({ status: "unreadable", reason: "cut_off" });
-    expect(onUsage).toHaveBeenCalledWith({ promptTokens: 4000, completionTokens: 500 });
+    expect(await read(createMistralLabelReader({ apiKey, onUsage }))).toEqual({ status: "unreadable", reason });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(onUsage).toHaveBeenCalledOnce();
   });
 
-  it("B40 keeps the reason of an already unreadable reading", async () => {
-    stubFetch(() => mistralAnswer(wrapped({ status: "unreadable", reason: "blurry" }, true)));
-    expect(await read()).toEqual({ status: "unreadable", reason: "blurry" });
+  it("B40 searches when the score is exactly 0.8", async () => {
+    const fetchMock = stubFetch({ ocr: () => ocrAnswer(labelText, 0.8) });
+    expect(await read()).toEqual(reading);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("B41 answers no_ingredients when the label has no list", async () => {
+    stubFetch({ chat: () => chatAnswer(JSON.stringify({ ...searchAnswer, ingredientItems: [], ingredients: [] })) });
+    expect(await read()).toEqual({ status: "unreadable", reason: "no_ingredients" });
+  });
+});
+
+describe("repeated results", () => {
+  const first = tomato;
+  const sameVerdict = { ...tomato, matches: [{ original: "concentré de tomate", english: "tomato paste", reason: "Tomatoes" }] };
+  const otherVerdict = { trigger: "tomato", verdict: "not_found", matches: [] };
+
+  it.each([
+    ["the same verdict", sameVerdict, [first, milk]],
+    ["a different verdict", otherVerdict, [first, otherVerdict, milk]],
+  ])("B42 handles a trigger answered twice with %s", async (_name, second, expected) => {
+    stubFetch({ chat: () => chatAnswer(JSON.stringify({ ...searchAnswer, results: [first, second, milk] })) });
+    expect(await read()).toMatchObject({ status: "ok", results: expected });
+  });
+});
+
+describe("markdown", () => {
+  it("B43 removes markdown marks and image lines before the search", async () => {
+    const markdown = "# Zutaten\n\nWeizenmehl, **Milch**, Salz\n\n![img-0.jpeg](img-0.jpeg)";
+    const fetchMock = stubFetch({ ocr: () => ocrAnswer(markdown) });
+    await read();
+    const data = dataSentToSearch(fetchMock);
+    expect(data).toContain("Zutaten");
+    expect(data).toContain("Milch");
+    expect(data).toContain("Salz");
+    expect(data).not.toMatch(/#|\*\*|!\[|img-0/);
   });
 });
 
 describe("failures", () => {
-  const read = (readLabel: LabelReader) => readLabel({ image, triggers }, new AbortController().signal);
-
   it.each([[""], [undefined]])("B24 throws without calling Mistral when the key is %j", async (key) => {
     const fetchMock = stubFetch();
     await expect(read(createMistralLabelReader({ apiKey: key }))).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it.each<[string, () => Response]>([
-    ["status 401", () => new Response(`bad key ${apiKey} tomato`, { status: 401 })],
-    ["status 429", () => new Response(`limit ${apiKey} tomato`, { status: 429 })],
-    ["status 500", () => new Response(`oops ${apiKey} tomato`, { status: 500 })],
-    ["finish_reason length", () => mistralAnswer(wrapped(reading), "length")],
-    ["content that is not JSON", () => mistralAnswer(`not json tomato ${apiKey}`)],
-    ["a missing linesLeavePhoto", () => mistralAnswer(JSON.stringify({ reading }))],
-    ["linesLeavePhoto given as text", () => mistralAnswer(wrapped(reading, "true"))],
-  ])("B25 throws a clean error for %s", async (_name, answer) => {
-    stubFetch(answer);
-    const error = await read(createMistralLabelReader({ apiKey })).then(
+  const secret = `${apiKey} tomato Weizenmehl`;
+  const errorStatus = (status: number) => () => new Response(`error ${secret}`, { status });
+  const pagesAnswer = (pages: unknown[]) => () =>
+    Response.json({ pages, model: "mistral-ocr-2512", usage_info: { pages_processed: 1 } });
+  // JSON.parse quotes the first characters of the body in its message, so the body starts with label text.
+  const notJson = `Weizenmehl tomato ${apiKey}`;
+  // The search was answered with 2xx, so it is paid for and reported even though it is cut off.
+  const bothCalls = [
+    [{ model: "mistral-ocr-2512", promptTokens: 0, completionTokens: 0, pages: 1 }],
+    [{ model: "ministral-8b-2512", promptTokens: 4000, completionTokens: 500, pages: 0 }],
+  ];
+  // JSON.stringify leaves out undefined fields.
+  const withoutItems = { ...searchAnswer, ingredientItems: undefined };
+
+  it.each<[string, Parameters<typeof stubFetch>[0], number, unknown[]?]>([
+    ["OCR status 401", { ocr: errorStatus(401) }, 1],
+    ["OCR status 429", { ocr: errorStatus(429) }, 1],
+    ["OCR status 500", { ocr: errorStatus(500) }, 1],
+    ["an OCR answer that is not JSON", { ocr: () => new Response(notJson) }, 1],
+    ["an OCR answer without a page", { ocr: pagesAnswer([]) }, 1],
+    ["an OCR answer without a confidence score", { ocr: pagesAnswer([{ index: 0, markdown: labelText }]) }, 1],
+    ["search status 500", { chat: errorStatus(500) }, 2],
+    ["finish_reason length", { chat: () => chatAnswer(JSON.stringify(searchAnswer), "length") }, 2, bothCalls],
+    ["search content that is not JSON", { chat: () => chatAnswer(notJson) }, 2],
+    ["a missing ingredientItems", { chat: () => chatAnswer(JSON.stringify(withoutItems)) }, 2],
+  ])("B25 throws a clean error for %s", async (_name, answers, calls, usage) => {
+    const fetchMock = stubFetch(answers);
+    const onUsage = vi.fn();
+    const error = await read(createMistralLabelReader({ apiKey, onUsage })).then(
       () => undefined,
       (e: unknown) => e,
     );
     expect(error).toBeInstanceOf(Error);
     const { name, message } = error as Error;
-    expect(`${name} ${message}`).not.toMatch(/sk-test-key-12345|tomato|süt/);
+    expect(`${name} ${message}`).not.toMatch(/sk-test-key-12345|tomato|süt|Weizen/i);
+    expect(fetchMock).toHaveBeenCalledTimes(calls);
+    if (usage) expect(onUsage.mock.calls).toEqual(usage);
   });
 });

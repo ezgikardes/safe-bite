@@ -12,14 +12,18 @@ describe("cost", () => {
     if (expected === "unknown") expect(cents).toBe("unknown");
     else expect(cents).toBeCloseTo(expected, 6);
   });
+
+  it("B29 estimates the cost for one OCR page", () => {
+    expect(estimateCostCents("mistral-ocr-2512", 0, 0, 1)).toBeCloseTo(0.2, 6);
+  });
 });
 
 describe("call limit", () => {
   it.each<[number, number, { allowed: true } | { allowed: false; remaining: number }]>([
-    [140, 10, { allowed: true }],
-    [140, 11, { allowed: false, remaining: 10 }],
+    [190, 10, { allowed: true }],
+    [190, 11, { allowed: false, remaining: 10 }],
     [0, 0, { allowed: true }],
-  ])("B30 checks %i previous calls and %i photos", (previous, photos, expected) => {
-    expect(checkCallLimit(previous, photos)).toEqual(expected);
+  ])("B30 checks %i previous calls and %i planned calls", (previous, planned, expected) => {
+    expect(checkCallLimit(previous, planned)).toEqual(expected);
   });
 });
