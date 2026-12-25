@@ -233,13 +233,18 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - **`ingredientsText` OCR metninden kesilir**, modelin yazdığından kurulmaz. `ingredientItems` yalnızca listenin nerede
   başlayıp bittiğini gösterir:
   1. Maddeler sırayla temizlenmiş OCR metninde aranır. Her arama bir önceki bulunan maddenin bittiği yerden başlar.
-     Karşılaştırma `text.ts`'teki eşleşme denetimiyle aynı eşitlikleri kullanır (harf büyüklüğü, `ß`/`ss`, `ı`/`i`, boşluk,
-     tireyle bölünme), ama kesilen metin OCR'ın özgün yazımıdır. Madde bir kelimenin ortasında başlayamaz veya bitemez
-     ("Hafer", "Haferdrink" veya "Hafer-⏎drink" içinde bulunmuş sayılmaz). Bulunamayan madde atlanır.
-  2. Metin, bulunan ilk maddenin başından bulunan son maddenin sonuna kadar OCR'da yazdığı gibi kesilir.
-  3. Hiçbir madde bulunamazsa okuyucu hata fırlatır (`502`).
+     Yalnızca harfler ve rakamlar karşılaştırılır: boşluk, noktalama ve işaret farkı önemsizdir ("35%" ile "35 %",
+     "Emulgator:" ile "Emulgator"). Harf büyüklüğü, `ß`/`ss` ve `ı`/`i` farkı da önemsizdir. Madde bir kelimenin ortasında
+     başlayamaz veya bitemez ("Hafer", "Haferdrink" veya "Hafer-⏎drink" içinde bulunmuş sayılmaz). Bulunamayan madde atlanır.
+  2. Metin, bulunan ilk maddenin başından bulunan son maddenin sonuna kadar OCR'da yazdığı gibi kesilir. Madde bir işaretle
+     başlıyor veya bitiyorsa ("(Soja)", "35 %") ve OCR'da da o işaret varsa, işaret metne dahildir.
+  3. **Modelin verdiği ilk madde bulunamazsa metin OCR metninin en başından, son madde bulunamazsa en sonuna kadar alınır.**
+     Bedeli fazladan `found` olabilir (ürün adı, eser miktar cümlesi). Böylece uçtaki madde sessizce kaybolmaz.
+  4. Hiçbir madde bulunamazsa okuyucu hata fırlatır (`502`).
 - **Neden:** `checkLabel`'ın birebir kelime ve alıntı kuralları modeli denetler, bu yüzden modelin kopyasına değil okunan metne
   bakmalıdır. Model ortadaki bir maddeyi atlasa da kelime metinde kalır.
+  1. kuraldaki esneklik ve 3. kural review'da bulundu: model uçtaki "Tomatenmark 35 %" maddesini "Tomatenmark 35%" yazınca madde metinden
+  düşüyor, model de `not_found` derse etikette yazan trigger kayboluyordu.
 - Aynı trigger için aynı `verdict` tekrar gelirse ilki kullanılır. Farklı `verdict` gelirse dokunulmaz, `checkLabel`
   reddeder. **Neden:** denemede model bir trigger'ı iki kez yazdı, doğru cevap bu yüzden atılırdı.
 
@@ -410,6 +415,8 @@ Adım a'nın B1-B20 testleri geçmeye devam eder (B12'nin çıkarılan örneği 
 | B43 | İşaretler temizlenir | OCR metninde `# Zutaten`, `**Milch**` ve bir resim satırı var | Aramaya giden metinde `#`, `**` ve resim satırı yok, kelimeler duruyor |
 | B44 | Metin OCR'dan kesilir (5 örnek) | OCR "Lezzetli Kekler. Zutaten: Weizenmehl, Milch, Salz. Frei von Soja." ve maddeler: `Weizenmehl`, `Salz` (ortadaki atlanmış); `weizenmehl`, `Kakao`, `SALZ` (uydurma madde, farklı harf). OCR "Zucker, Milch, Zucker" ve `Zucker`, `Zucker`. OCR "Haferdrink. Zutaten: Wasser, Hafer, Salz." ve `Hafer`, `Salz`. OCR "Mehl, Speisefett-⏎säuren. Kühl lagern." ve `Mehl`, `Speisefettsäuren` | Sırayla "Weizenmehl, Milch, Salz"; aynısı; "Zucker, Milch, Zucker"; "Hafer, Salz"; "Mehl, Speisefett-⏎säuren" |
 | B45 | Hiçbir madde metinde yok | Maddeler `Kakao`, `Honig`, OCR metninde ikisi de geçmez | Hata fırlatılır, mesajında etiket metni ve trigger yok |
+| B49 | Madde OCR'dakinden boşluk veya noktalamayla ayrılıyor (4 örnek) | OCR "Zutaten: Tomatenmark 35 %, Zucker, Salz. Kühl lagern." ve `Tomatenmark 35%`, `Zucker`, `Salz`. OCR "Sauce. Zutaten: Zucker, Emulgator: Lecithine (Soja). Kühl lagern." ve `Zucker`, `Emulgator Lecithine (Soja)`. OCR "Zutaten: Zucker, Kakao 35 %. Kühl lagern." ve `Zucker`, `Kakao 35%`. OCR "Hafer-Drink-Pulver. Zutaten: Rohrzucker, Zucker, Salz." ve `Zucker`, `Salz` | Sırayla "Tomatenmark 35 %, Zucker, Salz"; "Zucker, Emulgator: Lecithine (Soja)"; "Zucker, Kakao 35 %"; "Zucker, Salz" |
+| B50 | Uçtaki madde bulunamıyor (3 örnek) | OCR "Sauce. Zutaten: Tomatenmark, Zucker, Salz. Kühl lagern." ve maddeler: `Tomatemark`, `Zucker`, `Salz`; `Tomatenmark`, `Zucker`, `Saltz`; `Tomatemark`, `Zucker`, `Saltz` | Sırayla "Sauce. Zutaten: Tomatenmark, Zucker, Salz"; "Tomatenmark, Zucker, Salz. Kühl lagern."; OCR metninin tamamı |
 
 **Backend, `frontend/tests/handler.test.ts`** (gerçek istek işleme, denetim ve Mistral okuyucusu, sahte `fetch`):
 
@@ -418,6 +425,7 @@ Adım a'nın B1-B20 testleri geçmeye devam eder (B12'nin çıkarılan örneği 
 | B26 | Mistral okuyucusuyla geçerli istek | OCR metni ve maddelerde `Tomato` yazar, arama `tomato` için `possible` der | `200`, `tomato` için `found` (adım a'nın birebir kelime kuralı gerçek okuyucuyla da çalışır) |
 | B27 | Mistral okuyucusu hata verir | OCR `500` döner | `502`, `label_check_failed`. Bir kez log yazılır, içinde anahtar ve trigger yok |
 | B46 | Model etikette yazan maddeyi atlar | B44'ün ilk OCR metni ve maddeleri, trigger'lar `Milch` ve `Soja`, model ikisine de `not_found` der | `200`, `Milch` `found` ("Written on the label"), `Soja` `not_found` |
+| B51 | Model etikette yazan uçtaki maddeyi hem farklı yazar hem kaçırır | B50'nin ilk OCR metni ve maddeleri, trigger `Tomatenmark`, model `not_found` der | `200`, `Tomatenmark` `found` ("Written on the label") |
 
 **Backend, `frontend/tests/testGuard.test.ts`** (gerçek Vitest ayarı):
 
