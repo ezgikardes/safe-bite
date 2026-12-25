@@ -49,7 +49,7 @@ describe("request", () => {
     expect(headers.get("authorization")).toBe(`Bearer ${apiKey}`);
     const text = String(init?.body);
     const body = JSON.parse(text);
-    expect(body.model).toBe("ministral-3b-2512");
+    expect(body.model).toBe("ministral-8b-2512");
     expect(text).toContain(`data:image/jpeg;base64,${image}`);
     expect(text).toContain("zz-test-trigger");
     expect(text).toContain("süt");
@@ -61,9 +61,9 @@ describe("request", () => {
 
   it("B22 uses the model from the options", async () => {
     const fetchMock = stubFetch();
-    await createMistralLabelReader({ apiKey, model: "ministral-8b-2512" })({ image, triggers }, new AbortController().signal);
-    expect(DEFAULT_MODEL).toBe("ministral-3b-2512");
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).model).toBe("ministral-8b-2512");
+    await createMistralLabelReader({ apiKey, model: "ministral-14b-2512" })({ image, triggers }, new AbortController().signal);
+    expect(DEFAULT_MODEL).toBe("ministral-8b-2512");
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).model).toBe("ministral-14b-2512");
   });
 });
 

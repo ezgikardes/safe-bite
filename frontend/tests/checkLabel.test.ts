@@ -122,3 +122,26 @@ describe("split words on the label", () => {
     });
   });
 });
+
+describe("quotes that are not on the label", () => {
+  const madeUpMatch = { ...spiceMatch, original: "Gewürze (Chili, ...)" };
+
+  it("B35 drops only the quote that is not on the label", () => {
+    const answer = reading([
+      { trigger: "hot pepper", verdict: "possible", matches: [spiceMatch, madeUpMatch] },
+      { trigger: "tomato", verdict: "found", matches: [tomatoMatch] },
+    ]);
+    expect(checkLabel(answer, ["hot pepper", "tomato"])).toEqual(
+      reading([
+        { trigger: "hot pepper", verdict: "possible", matches: [spiceMatch] },
+        { trigger: "tomato", verdict: "found", matches: [tomatoMatch] },
+      ]),
+    );
+  });
+
+  it("B36 rejects not_found with a quote that is not on the label", () => {
+    const match = { ...tomatoMatch, original: "Ketchup" };
+    const answer = reading([{ trigger: "tomato", verdict: "not_found", matches: [match] }]);
+    expect(() => checkLabel(answer, ["tomato"])).toThrow(InvalidReadingError);
+  });
+});
