@@ -207,12 +207,24 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
   cevap biçiminin JSON şeması (`strict: true`). Cevap en fazla 1.500 token olabilir (`max_tokens`). **Neden:** bir
   çağrının en yüksek ücretini sınırlamak. Talimat metni uygulayana bırakılır (tasarım belgesi).
 - Endpoint'in iptal sinyali `fetch`'e verilir, 30 saniye dolunca Mistral isteği de kesilir.
-- Mistral'in cevabındaki JSON olduğu gibi `checkLabel`'a gider. Denetim adım a'daki gibidir, aşağıdaki iki kural dışında.
+- Mistral'in cevabındaki `reading`, aşağıdaki yarım fotoğraf kuralından sonra olduğu gibi `checkLabel`'a gider. Denetim adım a'daki gibidir, aşağıdaki iki kural dışında.
 - Token sayıları (`usage`) isteyen olursa bir callback ile verilir. Bunu yalnızca deneme komutu kullanır.
 - Okuyucu şu durumlarda hata fırlatır, endpoint `502` döner: anahtar yok (Mistral çağrılmaz), Mistral 2xx dışında bir
   durum döner, `finish_reason` `stop` değil (cevap yarıda kesildi), cevap JSON değil veya beklenen yerde değil.
 - Hata mesajı ve adı anahtarı, trigger'ları, etiket metnini ve Mistral'in hata gövdesini içermez. HTTP durum kodu
   mesajda olabilir, loga yine yalnızca hata adı yazılır.
+
+**Yarım fotoğraf** (L4'te bulundu, Mistral okuyucusu): model etiketi okumadan önce bir evet/hayır sorusunu cevaplar.
+
+- Mistral'den istenen cevap `{ "linesLeavePhoto": boolean, "reading": <tasarım belgesindeki cevap> }` biçimindedir. İki alan
+  da zorunludur, `linesLeavePhoto` önce gelir. Malzeme listesinin herhangi bir satırı fotoğrafın dışına taşıyorsa `true` olur.
+- `true` ise ve `reading` `ok` ise okuyucu sonucu atar, yerine `{ status: "unreadable", reason: "cut_off" }` döner.
+  `reading` zaten `unreadable` ise kendi nedeni kalır.
+- `false` ise `reading` olduğu gibi döner. `linesLeavePhoto` yoksa veya boolean değilse okuyucu hata fırlatır (`502`).
+- Endpoint'in cevabı ve `checkLabel` değişmez.
+- **Neden:** Model yarım listeyi okurken eksik kelimeleri uydurdu ve görmediği kısım için `not_found` dedi. Talimata
+  yazılan kural 2 denemenin 1'inde işe yaradı. Ayrı soru yarım fotoğrafta 3/3, tam görünen üç etikette 3/3 doğruydu.
+- **Bedeli:** yarım fotoğrafta görünen bir trigger da gösterilmez, kullanıcı yeniden çeker.
 
 **Satır sonunda bölünen kelimeler** (L3'te bulundu, `checkLabel` ve metin karşılaştırması): etikette satır sonunda
 tireyle bölünen kelime ("getrockne- te"), birleşik haliyle ("getrocknete") aynı sayılır.
@@ -329,11 +341,13 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 
 | # | Durum | Ne yapılır | Ne beklenir |
 |---|---|---|---|
-| B21 | Mistral'e giden istek | `tomato`, `süt` ve bir JPEG ile okunur | Adres Mistral'in chat completions adresi, `Authorization: Bearer <anahtar>`, model `ministral-8b-2512`, fotoğraf `data:image/jpeg;base64,` ile başlar, iki trigger da istekte, `response_format.type` `json_schema` ve `strict: true`, `max_tokens` 1500, endpoint'in sinyali `fetch`'e verilmiş |
+| B21 | Mistral'e giden istek | `tomato`, `süt` ve bir JPEG ile okunur | Adres Mistral'in chat completions adresi, `Authorization: Bearer <anahtar>`, model `ministral-8b-2512`, fotoğraf `data:image/jpeg;base64,` ile başlar, iki trigger da istekte, `response_format.type` `json_schema` ve `strict: true`, `max_tokens` 1500, endpoint'in sinyali `fetch`'e verilmiş. Şemada `linesLeavePhoto` (boolean) ve `reading` zorunlu, `linesLeavePhoto` ilk alan |
 | B22 | Model ayarı | `ministral-14b-2512` modeliyle okunur | İstekteki model `ministral-14b-2512` |
-| B23 | Geçerli cevap | Mistral içeriği JSON olan bir cevap döner | Okuyucu bu JSON'u döner. Callback'e giriş ve çıkış token sayıları gelir |
+| B23 | Geçerli cevap | Mistral `linesLeavePhoto: false` ve geçerli bir `reading` döner | Okuyucu `reading`'i olduğu gibi döner. Callback'e giriş ve çıkış token sayıları gelir |
 | B24 | Anahtar yok | Boş anahtarla okunur | Hata fırlatılır, `fetch` hiç çağrılmaz |
-| B25 | Mistral'in cevabı kullanılamaz (5 örnek) | `401`, `429`, `500` durumu, `finish_reason: "length"`, JSON olmayan içerik | Hepsinde hata fırlatılır. Hatanın adında ve mesajında anahtar ve trigger yok |
+| B25 | Mistral'in cevabı kullanılamaz (7 örnek) | `401`, `429`, `500` durumu, `finish_reason: "length"`, JSON olmayan içerik, `linesLeavePhoto` yok, `linesLeavePhoto` `"true"` (metin) | Hepsinde hata fırlatılır. Hatanın adında ve mesajında anahtar ve trigger yok |
+| B39 | Yarım fotoğraf | `linesLeavePhoto: true`, `reading` `ok` ve bir trigger `not_found` | Okuyucu `{ status: "unreadable", reason: "cut_off" }` döner. Callback'e token sayıları yine gelir |
+| B40 | Yarım ve bulanık fotoğraf | `linesLeavePhoto: true`, `reading` `unreadable` / `blurry` | Okuyucu `blurry` nedenini değiştirmez |
 
 **Backend, `frontend/tests/handler.test.ts`** (gerçek istek işleme, denetim ve Mistral okuyucusu, sahte `fetch`):
 
