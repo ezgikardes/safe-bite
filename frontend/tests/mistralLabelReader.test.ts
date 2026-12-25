@@ -99,7 +99,7 @@ describe("requests", () => {
     const ocr = bodyOf(fetchMock, 0);
     expect(ocr.model).toBe("mistral-ocr-2512");
     expect(ocr.document).toEqual({ type: "image_url", image_url: `data:image/jpeg;base64,${image}` });
-    expect(ocr.confidence_scores_granularity).toBe("page");
+    expect(ocr.confidence_scores_granularity).toBe("word");
     expect(String(fetchMock.mock.calls[0][1]?.body)).not.toMatch(/tomato|süt/);
 
     const search = bodyOf(fetchMock, 1);
