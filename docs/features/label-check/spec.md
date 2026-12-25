@@ -221,6 +221,8 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - `true` ise ve `reading` `ok` ise okuyucu sonucu atar, yerine `{ status: "unreadable", reason: "cut_off" }` döner.
   `reading` zaten `unreadable` ise kendi nedeni kalır.
 - `false` ise `reading` olduğu gibi döner. `linesLeavePhoto` yoksa veya boolean değilse okuyucu hata fırlatır (`502`).
+- `reading` yoksa okuyucu ek denetim yapmaz, `checkLabel` cevabı reddeder (`502`). `true` iken `ok` olan ama gerisi bozuk
+  bir `reading` de `cut_off` olur, çünkü zaten atılır.
 - Endpoint'in cevabı ve `checkLabel` değişmez.
 - **Neden:** Model yarım listeyi okurken eksik kelimeleri uydurdu ve görmediği kısım için `not_found` dedi. Talimata
   yazılan kural 2 denemenin 1'inde işe yaradı. Ayrı soru yarım fotoğrafta 3/3, tam görünen üç etikette 3/3 doğruydu.
