@@ -405,7 +405,7 @@ L1 bu adımda geçerliliğini yitirir: dev sunucusu artık gerçek Mistral'i ça
 | **En fazla** | **40** (komutla 38, `curl` ile 2) | **yaklaşık 3 sent.** En kötü durumda (40 çağrı da 14B, cevap 1.500 token) **5 sent** |
 
 Hesap: fotoğraf en fazla 3.025 token, talimat ve trigger'larla giriş ~4.000, cevap ~500 token. 3B ile çağrı başına
-~0,045 sent. `curl` çağrıları komutun sayacına girmez, bu yüzden komutun sınırı 38'dir.
+~0,045, 8B ile ~0,068 sent. L3'te 8B ile ölçülen ~0,055 sent. `curl` çağrıları komutun sayacına girmez, bu yüzden komutun sınırı 38'dir.
 Mistral'de harcama sınırı bu adımda konmaz (2.2).
 
 ## Kurulum (döngüden önce, `implementer`)

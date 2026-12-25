@@ -29,6 +29,9 @@ Adım a'nın kaydı git geçmişinde (`loop-start-1a`).
 | 5 | `mistralLabelReader.test.ts`, `failures` (B24-B25) | `server/mistralLabelReader.ts`: `MistralReaderError` eklendi. Anahtar yoksa `fetch` çağrılmadan hata, 2xx dışı durumda yalnızca durum koduyla hata, `finish_reason` `stop` değilse veya içerik JSON değilse kendi mesajıyla hata, iptal sarılmadan geçer | Grup geçti (7/7). Toplam 66/66, build ve lint geçti. Gruplar 6 (B26-B27) ve 7 (B28) de geçtiği için ayrı tur almadı |
 | 6 | testi yok: okuyucu seçimi ve deneme komutu | `api/check-label.ts`: `LABEL_READER=fake` ise sahte, değilse Mistral okuyucusu (ortam değişkenleri istek anında okunur). `scripts/tryLabels.ts`: `main()` yazıldı (anahtar ve çağrı sınırı denetimi, `sips` ile JPEG, handler üzerinden okuma, `usage.csv`). `scripts/usage.ts`: CSV yardımcıları eklendi | Otomatik test yok, L3-L7 ile elle denenecek. Toplam 66/66, build ve lint geçti |
 | R | review düzeltmesi (sınıra sayılmaz), testler kilitli | `mistralLabelReader.ts`: talimata eser miktar cümlesi yalnızca `traces`'e girer kuralı eklendi; cevap bir kez parse edilir, `usage` `finish_reason` kontrolünden önce `onUsage`'e verilir. `tryLabels.ts`: usage gelmediyse token ve ücret "unknown" (ekran, CSV, toplamda "at least X, N unknown"); `sips` yalnızca uzun kenar 1540'tan büyükse küçültür; adı nokta ile başlayan dosyalar atlanır. `usage.ts`: CSV satırı token için "unknown" kabul eder | Toplam 66/66, build ve lint geçti |
+| L3-1 | L3'te bulundu, spec'e uyan düzeltme (testi yok) | `mistralLabelReader.ts`: talimat bölünen kelimeler, eser miktar cümlesi ve `found`/`possible` ayrımı için netleştirildi. `scripts/tryLabels.ts`: cevap reddedilince nedeni yazılıyor | 66/66, build ve lint geçti. Etkisi ancak gerçek çağrıda görülür |
+| L3-2 | L3'te bulundu: `split words` (B31-B32), `split words on the label` (B33-B34) | `server/text.ts`: karşılaştırma, satır sonunda bölünen kelimeyi birleşik haliyle aynı sayıyor. Başlangıç etiketi `loop-start-1b2` | 75/75, build ve lint geçti |
+| L3-3 | L3'te bulundu: varsayılan model (B21-B22), `quotes that are not on the label` (B35-B36) | `mistralLabelReader.ts`: varsayılan model 8B, talimatta "içeren madde de `found`". `server/checkLabel.ts`: etikette olmayan eşleşme atılıyor, geçerli eşleşme kalmazsa cevap reddediliyor. Başlangıç etiketi `loop-start-1b3` | 77/77, build ve lint geçti. L3 8B ile 3 denemede 3 kez doğru |
 
 ## Kararlar
 
@@ -42,3 +45,6 @@ Adım a'nın kaydı git geçmişinde (`loop-start-1a`).
 - **Testler:** B24 iki örnekle yazıldı: boş anahtar ve hiç anahtar yok.
 - **Grup 8:** Okuyucu seçimi ve deneme komutunun ana akışı için otomatik test yok (spec öyle). Son turda yazılır,
   `verifier` ve elle deneme kontrol eder.
+- **Varsayılan model 8B (kullanıcı onayladı):** 3B, L3 etiketindeki "getrocknete Tomaten"i hiç okumadı ve `not_found` dedi.
+- **Eser miktar cümlesi kodla atlanmıyor (kullanıcı onayladı):** her dil için ayrı kalıp gerekir. Bedeli en fazla
+  fazladan `found`.
