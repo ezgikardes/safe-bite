@@ -218,7 +218,7 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - Aşağıdaki kurallar bu sırayla uygulanır. Biri tutarsa **ikinci çağrı yapılmaz**:
   1. Temizlenen metin boşsa: `unreadable` / `no_ingredients`.
   2. Güven puanı 0,8'den küçükse: `unreadable` / `blurry`. Tam 0,8 geçerlidir.
-  3. Metin virgül, herhangi bir tire (`-`, `–`, `‐` gibi) veya açık parantezle bitiyorsa: `unreadable` / `cut_off`.
+  3. Metin virgül, herhangi bir tire (Unicode `Pd`: `-`, `–`, `‐` gibi) veya açık parantezle bitiyorsa: `unreadable` / `cut_off`.
 
 **2. Arama:** Mistral'in chat completions adresi, fotoğrafsız
 
@@ -232,8 +232,9 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - **`ingredientsText` OCR metninden kesilir**, modelin yazdığından kurulmaz. `ingredientItems` yalnızca listenin nerede
   başlayıp bittiğini gösterir:
   1. Maddeler sırayla temizlenmiş OCR metninde aranır. Her arama bir önceki bulunan maddenin bittiği yerden başlar.
-     Büyük/küçük harf, boşluk ve satır sonunda bölünme fark etmez. Madde bir kelimenin ortasında başlayamaz veya bitemez
-     ("Hafer", "Haferdrink" içinde bulunmuş sayılmaz). Bulunamayan madde atlanır.
+     Karşılaştırma `text.ts`'teki eşleşme denetimiyle aynı eşitlikleri kullanır (harf büyüklüğü, `ß`/`ss`, `ı`/`i`, boşluk,
+     tireyle bölünme), ama kesilen metin OCR'ın özgün yazımıdır. Madde bir kelimenin ortasında başlayamaz veya bitemez
+     ("Hafer", "Haferdrink" veya "Hafer-⏎drink" içinde bulunmuş sayılmaz). Bulunamayan madde atlanır.
   2. Metin, bulunan ilk maddenin başından bulunan son maddenin sonuna kadar OCR'da yazdığı gibi kesilir.
   3. Hiçbir madde bulunamazsa okuyucu hata fırlatır (`502`).
 - **Neden:** `checkLabel`'ın birebir kelime ve alıntı kuralları modeli denetler, bu yüzden modelin kopyasına değil okunan metne
@@ -272,8 +273,8 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
   yakalar. Kalanı için adım c'de ekranda "listenin tamamı görünsün" yazar.
 - Puanı geçen bir fotoğrafta da tek tek kelimeler yanlış okunabilir.
 - Model listenin ilk veya son maddesini atlarsa kesilen metin onu içermez.
-- Çok dilli etikette iki listenin arasındaki eser miktar cümlesi de metne girer, orada birebir geçen trigger fazladan
-  `found` çıkabilir.
+- İlk madde ürün adında da geçiyorsa metin oradan başlar. Çok dilli etikette iki listenin arasındaki eser miktar cümlesi de
+  metne girer. İki durumda da o kısımda birebir geçen trigger fazladan `found` çıkabilir.
 
 **Satır sonunda bölünen kelimeler** (L3'te bulundu, `checkLabel` ve metin karşılaştırması): etikette satır sonunda
 tireyle bölünen kelime ("getrockne- te"), birleşik haliyle ("getrocknete") aynı sayılır.
