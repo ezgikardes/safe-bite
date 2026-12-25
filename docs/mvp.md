@@ -20,7 +20,7 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | Story | Taraf | Issue | Durum |
 |---|---|---|---|
 | **F1 · Etiketi kontrol et** | | | |
-| 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | adım a merge edildi (#8) |
+| 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | adım a (#8) ve adım b (#9) merge edildi |
 | 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür | FE | #2 | |
 | 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | |
 | 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | |
@@ -50,6 +50,8 @@ FE:
   Barkod tarayıcı ve `html5-qrcode` burada kaldırılır.
   Fotoğraf gönderilmeden önce tarayıcıda dik çevrilir: yan giden fotoğrafta model metni okuyamıyor veya uyduruyor.
   Fotoğraf seçilirken "listenin tamamı görünsün, etikete yaklaş" ipucu görünür: net ama kesik bir listeyi kod her zaman yakalayamaz.
+  `possible` sonucu eşleşmesiz gelebilir (`matches: []`), ekran bunu da göstermeli.
+
 - Başka her cevapta tek ve basit bir mesaj görünür. 1.3 ve 1.4 bu mesajı yararlı hale getirir.
 
 **Kabul kriterleri**
