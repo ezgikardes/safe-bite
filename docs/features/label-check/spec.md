@@ -228,6 +228,15 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
   yazılan kural 2 denemenin 1'inde işe yaradı. Ayrı soru yarım fotoğrafta 3/3, tam görünen üç etikette 3/3 doğruydu.
 - **Bedeli:** yarım fotoğrafta görünen bir trigger da gösterilmez, kullanıcı yeniden çeker.
 
+**Atlanan madde** (L4'te bulundu, yalnızca talimat): talimat, listenin ilk maddeden sonuncuya kadar kelime kelime, atlamadan
+ve kısaltmadan yazılmasını ister. Otomatik testi yok, gerçek etiketle denenir.
+
+- **Neden:** Model "basilico 21%" maddesini metne yazmadı ve `basil` için 6 denemenin 5'inde `not_found` dedi. 14B de 3'te 3
+  kaçırdı. Bu cümleyle 8B 3'te 3 buldu.
+- **Denenip bırakılan:** okuma ve trigger aramayı iki çağrıya bölmek. "Liste kesik mi?" sorusu güvenilmez oldu, bir
+  denemede model yalnızca başlığı okudu ve süt için `not_found` çıktı.
+- Atlanan trigger yine görülürse talimat uzatılmaz, yazı okumaya özel bir model (Mistral OCR) denenmesi kullanıcıya sorulur.
+
 **Satır sonunda bölünen kelimeler** (L3'te bulundu, `checkLabel` ve metin karşılaştırması): etikette satır sonunda
 tireyle bölünen kelime ("getrockne- te"), birleşik haliyle ("getrocknete") aynı sayılır.
 
@@ -299,7 +308,7 @@ frontend/label-photos/        ← git'e girmez (.gitignore'a eklenir)
 - Ücret: token × modelin fiyatı (yukarıdaki tablo). Bilinmeyen bir model için ücret "unknown" yazar.
 - Her çağrı `usage.csv`'ye bir satır ekler: tarih, dosya adı, model, token sayıları, ücret. Etiket metni ve
   trigger'lar yazılmaz.
-- **Çağrı sınırı:** `usage.csv`'deki çağrılar ile klasördeki fotoğraf sayısının toplamı 100'ü geçecekse komut hiç
+- **Çağrı sınırı:** `usage.csv`'deki çağrılar ile klasördeki fotoğraf sayısının toplamı 150'yi geçecekse komut hiç
   çağrı yapmadan durur ve kaç çağrı kaldığını söyler.
 - Anahtar yoksa komut çağrı yapmadan durur ve `frontend/.env.local` dosyasını söyler. Anahtar hiçbir yere yazdırılmaz.
 - Fotoğraflar sırayla, tek tek gönderilir.
@@ -324,7 +333,7 @@ Adım a'dakilerin hepsi geçerlidir. Ek olarak:
 
 - Otomatik testler Mistral'e hiç istek göndermez.
 - Anahtar loglarda, hata mesajlarında, komutun çıktısında ve git'te yoktur.
-- Bu adımda en fazla 102 gerçek çağrı yapılır: komutla 100, `curl` ile 2.
+- Bu adımda en fazla 152 gerçek çağrı yapılır: komutla 150, `curl` ile 2.
 
 ## Hata durumları
 
@@ -369,7 +378,7 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 | # | Durum | Ne yapılır | Ne beklenir |
 |---|---|---|---|
 | B29 | Ücret hesabı (4 örnek) | 4.000 giriş ve 500 çıkış token'ı, 3B, 8B, 14B ve bilinmeyen model | Sırayla 0,045, 0,0675, 0,09 sent ve "unknown" |
-| B30 | Çağrı sınırı (3 örnek) | Önceki çağrı ve fotoğraf sayısı: 90+10, 90+11, 0+0 | Sırayla izin verilir, reddedilir (kalan 10), izin verilir |
+| B30 | Çağrı sınırı (3 örnek) | Önceki çağrı ve fotoğraf sayısı: 140+10, 140+11, 0+0 | Sırayla izin verilir, reddedilir (kalan 10), izin verilir |
 
 **Backend, `frontend/tests/text.test.ts`** (gerçek karşılaştırma kodu, `describe("split words")`):
 
@@ -429,13 +438,14 @@ L1 bu adımda geçerliliğini yitirir: dev sunucusu artık gerçek Mistral'i ça
 | L3: ilk denemeler ve düzeltmelerin kontrolü | 14 | 0,7 sent |
 | L4: 10 etiket, 8B | 10 | 0,6 sent |
 | L5: gerekirse 14B | 10 | 0,8 sent |
-| Yeniden çekilen fotoğraflar ve L4'te neden arama | 66'ya kadar | 4 sent'e kadar |
+| Yeniden çekilen fotoğraflar ve L4'te neden arama | 116'ya kadar | 7 sent'e kadar |
 | L6: `curl` | 2 | 0,1 sent |
-| **En fazla** | **102** (komutla 100, `curl` ile 2) | **yaklaşık 6 sent.** En kötü durumda (102 çağrı da 14B, cevap 1.500 token) **12 sent** |
+| **En fazla** | **152** (komutla 150, `curl` ile 2) | **yaklaşık 9 sent.** En kötü durumda (152 çağrı da 14B, cevap 1.500 token) **17 sent** |
 
 Hesap: fotoğraf en fazla 3.025 token, talimat ve trigger'larla giriş ~4.000, cevap ~500 token. 3B ile çağrı başına
-~0,045, 8B ile ~0,068 sent. L3'te 8B ile ölçülen ~0,055 sent. `curl` çağrıları komutun sayacına girmez, komutun sınırı 100'dür.
-**Neden 100:** İlk sınır 38'di. L4'te okunamayan fotoğrafların nedenini aramak beklenenden çok çağrı istedi (kullanıcı onayladı).
+~0,045, 8B ile ~0,068 sent. L3'te 8B ile ölçülen ~0,055 sent. `curl` çağrıları komutun sayacına girmez, komutun sınırı 150'dir.
+**Neden 150:** İlk sınır 38'di. L4'te okunamayan fotoğrafların ve atlanan maddelerin nedenini aramak beklenenden çok çağrı
+istedi. Kullanıcı sınırı önce 100'e, sonra 150'ye çıkardı.
 Mistral'de harcama sınırı bu adımda konmaz (2.2).
 
 ## Kurulum (döngüden önce, `implementer`)
