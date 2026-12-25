@@ -16,8 +16,8 @@ describe("cost", () => {
 
 describe("call limit", () => {
   it.each<[number, number, { allowed: true } | { allowed: false; remaining: number }]>([
-    [90, 10, { allowed: true }],
-    [90, 11, { allowed: false, remaining: 10 }],
+    [140, 10, { allowed: true }],
+    [140, 11, { allowed: false, remaining: 10 }],
     [0, 0, { allowed: true }],
   ])("B30 checks %i previous calls and %i photos", (previous, photos, expected) => {
     expect(checkCallLimit(previous, photos)).toEqual(expected);
