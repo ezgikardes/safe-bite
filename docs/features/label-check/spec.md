@@ -213,6 +213,16 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - Hata mesajı ve adı anahtarı, trigger'ları, etiket metnini ve Mistral'in hata gövdesini içermez. HTTP durum kodu
   mesajda olabilir, loga yine yalnızca hata adı yazılır.
 
+**Satır sonunda bölünen kelimeler** (L3'te bulundu, `checkLabel` ve metin karşılaştırması): etikette satır sonunda
+tireyle bölünen kelime ("getrockne- te"), birleşik haliyle ("getrocknete") aynı sayılır.
+
+- **Eşleşme denetimi:** Metin ve eşleşme hem yazıldığı gibi hem de bölünmeler birleştirilerek karşılaştırılır. Tireden
+  sonra boşluk olmasa da ("Panier-mehl") geçerlidir.
+- **Birebir kelime kuralı:** Trigger hem yazıldığı gibi hem birleştirilmiş metinde aranır. Yalnızca tireden sonra boşluk
+  varsa birleştirilir.
+- Kullanıcıya dönen etiket metni değişmez.
+- **Neden:** Almanca etiketlerde kelimeler sık bölünür. L3'te doğru okunan bir etiket bu yüzden reddedildi.
+
 **Ayarlar** (ortam değişkeni):
 
 | Ad | Zorunlu | Ne işe yarar |
@@ -330,6 +340,21 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 |---|---|---|---|
 | B29 | Ücret hesabı (4 örnek) | 4.000 giriş ve 500 çıkış token'ı, 3B, 8B, 14B ve bilinmeyen model | Sırayla 0,045, 0,0675, 0,09 sent ve "unknown" |
 | B30 | Çağrı sınırı (3 örnek) | Önceki çağrı ve fotoğraf sayısı: 28+10, 28+11, 0+0 | Sırayla izin verilir, reddedilir (kalan 10), izin verilir |
+
+**Backend, `frontend/tests/text.test.ts`** (gerçek karşılaştırma kodu, `describe("split words")`):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B31 | Eşleşme bölünmüş metinde aranır (4 örnek) | "getrockne- te Tomaten" içinde "getrocknete Tomaten"; "Panier- mehl" içinde "Panier-mehl"; "Obst- und Gemüsepulver" içinde kendisi; "getrockne- te Tomaten" içinde "getrocknete Paprika" | Sırayla var, var, var, yok |
+| B32 | Kelime bölünmüş metinde aranır (3 örnek) | "Paprika- pulver" içinde "Paprikapulver" ve "Paprika"; "Kokos- nussöl" içinde "Kokosnuss" | Sırayla var, var, yok (yalnızca kelimenin parçası) |
+
+**Backend, `frontend/tests/checkLabel.test.ts`** (gerçek denetim, elle yazılmış yapay zekâ cevabı,
+`describe("split words on the label")`):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B33 | L3'teki cevap | Metinde "getrockne- te Tomaten*", `tomato` eşleşmesinde "getrocknete Tomaten*" | Reddedilmez, `tomato` `found`, dönen etiket metni aynı |
+| B34 | Yapay zekâ bölünmüş kelimeyi kaçırır | Trigger "Paprikapulver", metinde "Paprika- pulver scharf", yapay zekâ `not_found` der | `found`, neden "Written on the label" |
 
 **Elle** (`frontend/` içinde, `.env.local` hazırken):
 
