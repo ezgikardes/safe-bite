@@ -218,7 +218,7 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - Aşağıdaki kurallar bu sırayla uygulanır. Biri tutarsa **ikinci çağrı yapılmaz**:
   1. Temizlenen metin boşsa: `unreadable` / `no_ingredients`.
   2. Güven puanı 0,8'den küçükse: `unreadable` / `blurry`. Tam 0,8 geçerlidir.
-  3. Metin virgül, tire veya açık parantezle bitiyorsa: `unreadable` / `cut_off`.
+  3. Metin virgül, herhangi bir tire (`-`, `–`, `‐` gibi) veya açık parantezle bitiyorsa: `unreadable` / `cut_off`.
 
 **2. Arama:** Mistral'in chat completions adresi, fotoğrafsız
 
@@ -227,8 +227,17 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - İstenen cevap: `ingredientItems` (listelerdeki her madde, etiketteki yazımıyla, bütün dillerde, ayrı ayrı), `results`,
   `traces` ve `ingredients` (ilk listenin maddeleri, İngilizce çevirileriyle).
 - Ürün adı, "Frei von Milch" gibi iddialar, eser miktar cümlesi ve saklama bilgisi maddelere girmez.
-- Okuyucu bunu adım a'daki cevap biçimine çevirip `checkLabel`'a verir: `ingredientsText`, maddelerin `", "` ile
-  birleştirilmiş halidir. `ingredientItems` boşsa sonuç `unreadable` / `no_ingredients` olur.
+- Okuyucu bunu adım a'daki cevap biçimine çevirip `checkLabel`'a verir. `ingredientItems` boşsa sonuç `unreadable` /
+  `no_ingredients` olur.
+- **`ingredientsText` OCR metninden kesilir**, modelin yazdığından kurulmaz. `ingredientItems` yalnızca listenin nerede
+  başlayıp bittiğini gösterir:
+  1. Maddeler sırayla temizlenmiş OCR metninde aranır. Her arama bir önceki bulunan maddenin bittiği yerden başlar.
+     Büyük/küçük harf, boşluk ve satır sonunda bölünme fark etmez. Madde bir kelimenin ortasında başlayamaz veya bitemez
+     ("Hafer", "Haferdrink" içinde bulunmuş sayılmaz). Bulunamayan madde atlanır.
+  2. Metin, bulunan ilk maddenin başından bulunan son maddenin sonuna kadar OCR'da yazdığı gibi kesilir.
+  3. Hiçbir madde bulunamazsa okuyucu hata fırlatır (`502`).
+- **Neden:** `checkLabel`'ın birebir kelime ve alıntı kuralları modeli denetler, bu yüzden modelin kopyasına değil okunan metne
+  bakmalıdır. Model ortadaki bir maddeyi atlasa da kelime metinde kalır.
 - Aynı trigger için aynı `verdict` tekrar gelirse ilki kullanılır. Farklı `verdict` gelirse dokunulmaz, `checkLabel`
   reddeder. **Neden:** denemede model bir trigger'ı iki kez yazdı, doğru cevap bu yüzden atılırdı.
 
@@ -240,7 +249,7 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
   1, aramada sayfa 0'dır. 2xx dönen ve kullanımı okunabilen her çağrı, cevabı kullanılamasa da (örneğin yarıda kesilse) bildirilir, çünkü
   ücreti ödenmiştir. Kullanımı gelmeyen çağrı deneme komutunda yine sayılır, ücreti "unknown" yazılır. Bunu yalnızca deneme komutu kullanır.
 - Okuyucu şu durumlarda hata fırlatır, endpoint `502` döner: anahtar yok (Mistral çağrılmaz), Mistral 2xx dışında bir
-  durum döner, OCR cevabında metin veya güven puanı yok, aramada `finish_reason` `stop` değil, cevap JSON değil veya
+  durum döner, OCR cevabında tam bir sayfa yok, metin yok veya güven puanı 0-1 arasında bir sayı değil, aramada `finish_reason` `stop` değil, cevap JSON değil veya
   beklenen biçimde değil.
 - Hata mesajı ve adı anahtarı, trigger'ları, etiket metnini ve Mistral'in hata gövdesini içermez. HTTP durum kodu
   mesajda olabilir, loga yine yalnızca hata adı yazılır.
@@ -262,6 +271,9 @@ Endpoint'in isteği, cevabı ve hataları adım a'daki gibidir. Yalnızca okuyuc
 - Net çekilmiş ama altı veya üstü kesik bir listede puan yüksek çıkar. 3. kural yalnızca virgül, tire veya parantezle bitenleri
   yakalar. Kalanı için adım c'de ekranda "listenin tamamı görünsün" yazar.
 - Puanı geçen bir fotoğrafta da tek tek kelimeler yanlış okunabilir.
+- Model listenin ilk veya son maddesini atlarsa kesilen metin onu içermez.
+- Çok dilli etikette iki listenin arasındaki eser miktar cümlesi de metne girer, orada birebir geçen trigger fazladan
+  `found` çıkabilir.
 
 **Satır sonunda bölünen kelimeler** (L3'te bulundu, `checkLabel` ve metin karşılaştırması): etikette satır sonunda
 tireyle bölünen kelime ("getrockne- te"), birleşik haliyle ("getrocknete") aynı sayılır.
@@ -336,6 +348,8 @@ frontend/label-photos/        ← git'e girmez (.gitignore'a eklenir)
   trigger'lar yazılmaz.
 - **Çağrı sınırı:** `usage.csv`'deki çağrılar ile yapılabilecek çağrıların (fotoğraf başına 2) toplamı 200'ü geçecekse komut
   hiç çağrı yapmadan durur ve kaç çağrı kaldığını söyler.
+- Her satır, çağrı biter bitmez yazılır. `usage.csv` yoksa sayaç 0'dan başlar, okunamıyorsa komut çağrı yapmadan durur.
+- Okuyucunun ve denetimin kendi hataları mesajıyla, başka her hata yalnızca adıyla yazdırılır.
 - Anahtar yoksa komut çağrı yapmadan durur ve `frontend/.env.local` dosyasını söyler. Anahtar hiçbir yere yazdırılmaz.
 - Fotoğraflar sırayla, tek tek gönderilir.
 
@@ -379,14 +393,16 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 |---|---|---|---|
 | B21 | Mistral'e giden iki istek | `tomato`, `süt` ve bir JPEG ile okunur | Sırayla iki istek, ikisinde de `Authorization: Bearer <anahtar>` ve endpoint'in sinyali. Birincisi OCR adresine: model `mistral-ocr-2512`, fotoğraf `data:image/jpeg;base64,` ile başlar, güven puanı `word`, trigger yok. İkincisi chat completions adresine: model `ministral-8b-2512`, OCR metni ve iki trigger var, fotoğraf yok, `json_schema` ve `strict: true`, `max_tokens` 3000 |
 | B22 | Model ayarı | `ministral-14b-2512` modeliyle okunur | Aramanın modeli `ministral-14b-2512`, OCR'ın modeli değişmez |
-| B23 | Geçerli cevap | OCR 0,95 puanla bir metin, arama geçerli bir cevap döner | Okuyucu adım a'nın biçimini döner, `ingredientsText` maddelerin virgülle birleşimi. Callback iki kez çağrılır: OCR (0 token, 1 sayfa), arama (token'lar, 0 sayfa) |
+| B23 | Geçerli cevap | OCR 0,95 puanla bir metin, arama geçerli bir cevap döner | Okuyucu adım a'nın biçimini döner, `ingredientsText` OCR metninin ilk maddeden sonuncuya kadar olan kısmı. Callback iki kez çağrılır: OCR (0 token, 1 sayfa), arama (token'lar, 0 sayfa) |
 | B24 | Anahtar yok | Boş anahtarla okunur | Hata fırlatılır, `fetch` hiç çağrılmaz |
-| B25 | Mistral'in cevabı kullanılamaz (10 örnek) | OCR: `401`, `429`, `500`, JSON olmayan cevap, sayfa yok, güven puanı yok. Arama: `500`, `finish_reason: "length"`, JSON olmayan içerik, `ingredientItems` yok | Hepsinde hata fırlatılır. OCR hatasında arama yapılmaz. Hatanın adında ve mesajında anahtar, trigger ve etiket metni yok. `finish_reason: "length"` örneğinde callback yine iki kez çağrılır |
-| B39 | Okunamayan fotoğraf (8 örnek) | Puan 0,79; metin boş; metin yalnızca bir resim satırı; metin virgülle, tireyle, açık parantezle biter (puan 0,95); metin boş ve puan 0,5; metin virgülle biter ve puan 0,5 | Sırayla `blurry`, `no_ingredients`, `no_ingredients`, `cut_off`, `cut_off`, `cut_off`, `no_ingredients`, `blurry`. İkinci istek hiç gitmez, callback bir kez çağrılır |
+| B25 | Mistral'in cevabı kullanılamaz (12 örnek) | OCR: `401`, `429`, `500`, JSON olmayan cevap, sayfa yok, iki sayfa, güven puanı yok, güven puanı 43. Arama: `500`, `finish_reason: "length"`, JSON olmayan içerik, `ingredientItems` yok | Hepsinde hata fırlatılır. OCR hatasında arama yapılmaz. Hatanın adında ve mesajında anahtar, trigger ve etiket metni yok. `finish_reason: "length"` örneğinde callback yine iki kez çağrılır |
+| B39 | Okunamayan fotoğraf (10 örnek) | Puan 0,79; metin boş; metin yalnızca bir resim satırı; metin virgülle, tireyle, açık parantezle biter (puan 0,95); metin boş ve puan 0,5; metin virgülle biter ve puan 0,5; metin `–` ile ve `‐` (U+2010) ile biter (puan 0,95) | Sırayla `blurry`, `no_ingredients`, `no_ingredients`, `cut_off`, `cut_off`, `cut_off`, `no_ingredients`, `blurry`, `cut_off`, `cut_off`. İkinci istek hiç gitmez, callback bir kez çağrılır |
 | B40 | Sınırdaki puan | Puan tam 0,8 | Arama yapılır, sonuç döner |
 | B41 | Etikette liste yok | Arama boş `ingredientItems` döner | `unreadable` / `no_ingredients` |
 | B42 | Tekrarlanan sonuç (2 örnek) | `tomato` iki kez aynı `verdict` ile; iki kez farklı `verdict` ile gelir | Birincide tek `tomato` sonucu kalır. İkincide ikisi de kalır (`checkLabel` reddeder) |
 | B43 | İşaretler temizlenir | OCR metninde `# Zutaten`, `**Milch**` ve bir resim satırı var | Aramaya giden metinde `#`, `**` ve resim satırı yok, kelimeler duruyor |
+| B44 | Metin OCR'dan kesilir (5 örnek) | OCR "Lezzetli Kekler. Zutaten: Weizenmehl, Milch, Salz. Frei von Soja." ve maddeler: `Weizenmehl`, `Salz` (ortadaki atlanmış); `weizenmehl`, `Kakao`, `SALZ` (uydurma madde, farklı harf). OCR "Zucker, Milch, Zucker" ve `Zucker`, `Zucker`. OCR "Haferdrink. Zutaten: Wasser, Hafer, Salz." ve `Hafer`, `Salz`. OCR "Mehl, Speisefett-⏎säuren. Kühl lagern." ve `Mehl`, `Speisefettsäuren` | Sırayla "Weizenmehl, Milch, Salz"; aynısı; "Zucker, Milch, Zucker"; "Hafer, Salz"; "Mehl, Speisefett-⏎säuren" |
+| B45 | Hiçbir madde metinde yok | Maddeler `Kakao`, `Honig`, OCR metninde ikisi de geçmez | Hata fırlatılır, mesajında etiket metni ve trigger yok |
 
 **Backend, `frontend/tests/handler.test.ts`** (gerçek istek işleme, denetim ve Mistral okuyucusu, sahte `fetch`):
 
@@ -394,6 +410,7 @@ Adım a'nın B1-B20 testleri değişmeden geçmeye devam eder. B20, `LABEL_READE
 |---|---|---|---|
 | B26 | Mistral okuyucusuyla geçerli istek | OCR metni ve maddelerde `Tomato` yazar, arama `tomato` için `possible` der | `200`, `tomato` için `found` (adım a'nın birebir kelime kuralı gerçek okuyucuyla da çalışır) |
 | B27 | Mistral okuyucusu hata verir | OCR `500` döner | `502`, `label_check_failed`. Bir kez log yazılır, içinde anahtar ve trigger yok |
+| B46 | Model etikette yazan maddeyi atlar | B44'ün ilk OCR metni ve maddeleri, trigger'lar `Milch` ve `Soja`, model ikisine de `not_found` der | `200`, `Milch` `found` ("Written on the label"), `Soja` `not_found` |
 
 **Backend, `frontend/tests/testGuard.test.ts`** (gerçek Vitest ayarı):
 
