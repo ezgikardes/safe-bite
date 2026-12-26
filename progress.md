@@ -24,6 +24,7 @@ Hepsi `frontend/tests/e2e/scan.spec.ts` içinde:
 | 1 | `choosing a photo` | Scan sayfası, sonuç kartı (`components/LabelResults.tsx`), fotoğraf hazırlama ve cevap denetimi (`utils/`) | Grup geçti (6/6). `no result`, `second photo`, `photo preparation` ve F10 da geçiyor, yalnızca F9 (menü) kalıyor. e2e 18/19, `npm test` 132/132, build ve lint temiz |
 | 2 | `menu` | 768 pikselden darda alt menü (`components/Sidebar.tsx`, sayfa listesi ortak), sayfa sonunda menü kadar boşluk (`components/Layout.tsx`) | Grup geçti (F9, F10). e2e 19/19, `npm test` 132/132, build ve lint temiz. 767/768 sınırı geçici testle doğrulandı. 320 pikselde Search (331) ve My Triggers (344) sayfa içeriği yüzünden yana kayıyor, menü yazıları sığıyor |
 | R | Review düzeltmesi (tur sınırına sayılmaz) | Küçültmede yüksek kaliteli yumuşatma ve boş canvas'ta (`data:,`) hata (`utils/preparePhoto.ts`), alerji notu daha okunur (`pages/Scan.tsx`) | e2e 19/19, `npm test` 132/132, build ve lint temiz. Boş görsel geçici testle doğrulandı: mesaj görünür, istek gitmez, resim yok. Denetim olmadan istek gidiyordu |
+| L8-1 | Elle deneme düzeltmesi (kullanıcı onayladı) | Scan sayfasında geniş ekranda içerik My Triggers gibi sola hizalı (`pages/Scan.tsx`, `mx-auto` kaldırıldı) | e2e 19/19, `npm test` 132/132, build ve lint temiz. 1280 pikselde `/scan` ve `/my-triggers` başlıkları aynı x'te (248), 390 pikselde yerleşim değişmedi (geçici testle). 5174 dolu olduğu için e2e geçici bir config ile 5175 portunda çalıştı |
 
 ## Kararlar
 

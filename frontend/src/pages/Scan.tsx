@@ -37,7 +37,7 @@ export default function Scan() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-5">
+    <div className="max-w-md space-y-5">
       <div>
         <h1 className="text-xl font-bold text-text">Check a label</h1>
         {idle && (
