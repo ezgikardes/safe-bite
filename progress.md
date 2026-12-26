@@ -21,6 +21,8 @@ Hepsi `frontend/tests/e2e/scan.spec.ts` içinde:
 
 | Tur | Test grubu | Değişiklik | Sonuç |
 |---|---|---|---|
+| 1 | `choosing a photo` | Scan sayfası, sonuç kartı (`components/LabelResults.tsx`), fotoğraf hazırlama ve cevap denetimi (`utils/`) | Grup geçti (6/6). `no result`, `second photo`, `photo preparation` ve F10 da geçiyor, yalnızca F9 (menü) kalıyor. e2e 18/19, `npm test` 132/132, build ve lint temiz |
+| 2 | `menu` | 768 pikselden darda alt menü (`components/Sidebar.tsx`, sayfa listesi ortak), sayfa sonunda menü kadar boşluk (`components/Layout.tsx`) | Grup geçti (F9, F10). e2e 19/19, `npm test` 132/132, build ve lint temiz. 767/768 sınırı geçici testle doğrulandı. 320 pikselde Search (331) ve My Triggers (344) sayfa içeriği yüzünden yana kayıyor, menü yazıları sığıyor |
 
 ## Kararlar
 

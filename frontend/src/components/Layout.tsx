@@ -5,7 +5,8 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
-      <div className="flex flex-1 flex-col">
+      {/* The bottom padding keeps the end of the page above the phone menu. */}
+      <div className="flex min-w-0 flex-1 flex-col pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] md:pb-0">
         <main className="flex-1 p-6">
           <Outlet />
         </main>
