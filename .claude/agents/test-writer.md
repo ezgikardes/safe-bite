@@ -16,11 +16,15 @@ Kurallar:
 - Yalnızca `frontend/tests/` klasörünü ve görevinde adı geçen tip ve boş fonksiyon dosyalarını değiştir.
 - Boş fonksiyonlar `Error("Not implemented")` fırlatır. Gerçek mantığı yazma.
 - Spec'teki Kontroller tablosunda bir satır bir testtir. Satırın numarası testin adına girer: `B1 …`.
+- Ekran davranışını anlatan F satırlarını `frontend/tests/e2e/*.spec.ts` içinde Playwright ile yaz. Önce
+  `docs/workflow.md` içindeki "Ekran testleri" bölümünü oku. Öğeleri kullanıcının gördüğü rol ve metinle bul, CSS
+  sınıfıyla değil. Sabit süre bekleme (`waitForTimeout`) kullanma.
 - Test adlarını ve kodu İngilizce yaz.
 - Gerçek yapay zekâyı veya başka ücretli bir servisi çağırma. Sahte cevap kullan.
 - Paket kurma. `git add` ve commit yapma.
 
-Bitirmeden önce `frontend/` içinde `npm test` ve `npm run build` çalıştır. Build geçer. Yeni testler kalır ve yalnızca
+Bitirmeden önce `frontend/` içinde `npm test` ve `npm run build`, ekran testi yazdıysan
+`npm run test:e2e` de çalıştır. Build geçer. Yeni testler kalır ve yalnızca
 kod henüz yazılmadığı için kalır.
 
 Şu biçimde cevap ver:

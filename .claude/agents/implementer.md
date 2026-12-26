@@ -21,7 +21,8 @@ Kurallar:
 - `git add`, commit, merge ve push yapma.
 - Kodu, yorumları ve arayüz metinlerini İngilizce yaz.
 
-Bitirmeden önce, varsa, `frontend/` içinde `npm test` ve `npm run build` çalıştır. Döngüdeyken `progress.md`'ye bir
+Bitirmeden önce, varsa, `frontend/` içinde `npm test` ve `npm run build`, spec'te ekran testi varsa
+`npm run test:e2e` de çalıştır. Döngüdeyken `progress.md`'ye bir
 satır ekle.
 
 Şu biçimde cevap ver:

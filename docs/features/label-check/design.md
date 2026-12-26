@@ -29,7 +29,6 @@ Tek bir soruya cevap verecek: **"Bu üründe benim trigger'ım var mı?"**
 Note: may contain traces of hazelnut.
 
 Text read from the label: "Weizenmehl, Tomatenmark, Gewürze, ..."
-Not suitable for severe allergies.
 ```
 
 ## Kurallar

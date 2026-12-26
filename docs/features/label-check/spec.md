@@ -8,7 +8,7 @@ trigger'ının üründe olup olmadığını görür.
 Issue: #1 · Tasarım: `docs/features/label-check/design.md`
 
 **Bu bölüm adım a'yı kapsar:** sahte yapay zekâ cevabıyla çalışan backend. Ekranda yeni bir şey görünmez.
-Adım b, dosyanın sonundaki "Adım b" bölümündedir.
+Adım b ve adım c, aşağıda kendi bölümlerindedir.
 Endpoint bir fotoğraf ve trigger listesi alır, yapay zekâ cevabını denetler ve her trigger için bir sonuç döner.
 Gerçek okuma (adım b) ve ekran (adım c) başlamadan önce buraya eklenir, kontrol numaraları kaldığı yerden devam eder.
 
@@ -164,7 +164,7 @@ Bir satır bir test. Aynı testin birkaç örnekle çalıştığı satırlarda (
 ## Kapsam dışı
 
 - Mistral ve gerçek etiketler: adım b.
-- Scan sayfası, sonuç ekranı ve "Not suitable for severe allergies" notu: adım c.
+- Scan sayfası ve sonuç ekranı: adım c.
 - Eşleşen kelimelerin gösterilmesi: 1.2. Okunamama ve hata mesajları: 1.3 ve 1.4.
 - İstek sınırı ve yayın: 2.2.
 
@@ -528,3 +528,214 @@ Mistral'de harcama sınırı bu adımda konmaz (2.2).
 - Scan sayfası ve sonuç ekranı: adım c.
 - Mistral harcama sınırı, Vercel'e anahtar girmek, istek sınırı: 2.2.
 - Talimat metninin ince ayarı: L4-L5 sonucuna göre bu adımda yapılır, ayrı bir kontrol satırı yok.
+
+---
+
+# Story 1.1, adım c: kullanıcı Scan sayfasında fotoğraf seçer ve sonucu görür
+
+Issue: #1 · Tasarım: `docs/features/label-check/design.md`
+
+Scan sayfasında barkod tarayıcının yerini etiket fotoğrafı alır. Kullanıcı bir fotoğraf seçer, tarayıcı onu dik çevirip
+küçültür, `POST /api/check-label`'a gönderir ve her trigger için `Found`, `Possible` veya `Not found` gösterir.
+Backend değişmez.
+
+## Arayüz
+
+### Backend
+
+Değişiklik yok. İstek ve cevap adım a ve b'deki gibidir.
+
+### Frontend
+
+Görünüş Yuka'nın sonuç ekranını örnek alır: beyaz kart, üstte fotoğraf ve tek bakışta özet, altta ince çizgilerle ayrılmış
+satırlar, renkli noktalar. Uygulamanın kendi renkleri ve yazı tipi kalır. **Yuka'dan alınmayanlar:** puan ve "Good/Bad"
+gibi sözler. **Neden:** uygulama ürünün sağlıklı olup olmadığını değil, trigger'ın olup olmadığını söyler.
+
+**Scan sayfası (`/scan`), fotoğraf seçilmeden önce:**
+
+```
+Check a label
+Choose a photo of the ingredients list to check it against your triggers.
+
+[ Choose photo ]
+Tip: get close to the label and make sure the whole list is visible.
+```
+
+**Kontrol sürerken:**
+
+```
+[fotoğraf]   ◌ Checking the label…
+             This usually takes a few seconds.
+```
+
+**Sonuç gelince:**
+
+```
+┌────────────────────────────────┐
+│ [fotoğraf]   🔴 1 trigger found │
+│              1 possible        │
+│              Choose another photo
+├────────────────────────────────┤
+│ Watch out                      │
+│ tomato                      🔴 │
+│ Found                          │
+│ ────────────────────────────── │
+│ hot pepper                  🟠 │
+│ Possible                       │
+│                                │
+│ No match                       │
+│ caffeine                    🟢 │
+│ Not found                      │
+└────────────────────────────────┘
+```
+
+- Fotoğraf seçilince kontrol **hemen başlar**, ayrı bir gönder düğmesi yoktur. **Neden:** markette bir dokunuş az.
+- **Seçilen fotoğraf gösterilir**, gönderildiği haliyle. **Neden:** tarayıcı fotoğrafı içindeki yön notuna (EXIF) göre
+  çevirir. Telefon yere paralel tutulduysa bu not yanlış olabilir, kod bunu anlayamaz. Kullanıcı fotoğrafın yan
+  durduğunu kendisi görür.
+- **Özet:**
+
+  | Sonuçlar | Nokta | Yazı |
+  |---|---|---|
+  | En az bir `found` | kırmızı | `1 trigger found` / `2 triggers found`, varsa altında `1 possible` |
+  | `found` yok, en az bir `possible` | turuncu | `1 possible trigger` / `2 possible triggers` |
+  | Hepsi `not_found` | yeşil | `No triggers found` |
+
+  "Safe" hiçbir yerde yazmaz. **Neden:** okuma hatalı olabilir, uygulama güvence vermez.
+- **Gruplar:** `Watch out` altında önce `Found`, sonra `Possible`; `No match` altında `Not found`. Aynı sonuçtakiler
+  cevaptaki sırayla kalır. Boş grubun başlığı görünmez.
+- Sonuç yalnızca renkle değil, her zaman yazıyla da gösterilir.
+- Kontrol sürerken özetin yerinde dönen bir simge, `Checking the label…` ve `This usually takes a few seconds.` görünür.
+  `Choose another photo` gizlenir, yeni fotoğraf seçilemez. **Neden şimdi:** cevap 3-9
+  saniye sürüyor, sayfa donmuş gibi görünmemeli. Bekleme ekranının geri kalanı 1.4'te.
+- Yeni fotoğraf seçilince önceki sonuç veya mesaj hemen kaybolur. Aynı fotoğraf yeniden seçilebilir.
+- Sonuç yoksa özetin yerinde tek mesaj görünür: `Couldn't check this label. Please try another photo.` Nedene göre ayrı
+  mesajlar 1.3 ve 1.4'te.
+- **Alerji uyarısı yoktur**, sayfanın hiçbir durumunda (2026-12-26, elle denemeden sonra kullanıcı kararı).
+- Geniş ekranda içerik diğer sayfalar gibi sola hizalıdır, ortalanmaz (2026-12-26, elle denemede kararlaştırıldı).
+
+**Menü:** 768 pikselden dar ekranda soldaki menünün yerini, ekranın altında sabit duran bir menü alır. İçinde aynı beş
+sayfa, simge ve adıyla durur, açık olan sayfa belli olur. Sayfanın sonu menünün altında kalmaz. Daha geniş ekranda
+soldaki menü değişmez. **Neden bu adımda:** soldaki menü telefonda ekranın yarısından fazlasını kaplıyor.
+
+**Fotoğrafın hazırlanması** (tarayıcıda):
+
+- EXIF yönüne göre dik çevrilir.
+- Uzun kenar 1540 pikselden büyükse 1540'a küçültülür, oran korunur. Küçük fotoğraf büyütülmez.
+- JPEG'e çevrilir ve EXIF'siz gönderilir (konum bilgisi de böylece gitmez).
+- Tarayıcının açamadığı dosya gönderilmez. Örnek: Chrome HEIC açamaz, Safari açar.
+
+**Kaldırılanlar:** kamerayla barkod okuma, elle barkod girme, `html5-qrcode` paketi. README ve CLAUDE.md'de bunları
+anlatan satırlar güncellenir. Ana sayfa metni 2.1'de değişir.
+
+**Eklenecek paket:** `@playwright/test` (1.x, `devDependencies`) ve Chromium tarayıcısı. **Neden:** ekran testleri.
+Tarayıcı projeye değil bilgisayara iner, birkaç yüz MB tutar.
+
+## Akış
+
+```mermaid
+flowchart TD
+    A["A · <b>Tarayıcı</b><br/>fotoğraf seçilir"]
+    B["B · <b>Tarayıcı</b><br/>dik çevirir, küçültür, JPEG yapar ve gösterir"]
+    C["C · <b>Backend</b><br/>etiketi kontrol eder"]
+    D["D · <b>Tarayıcı</b><br/>her trigger için sonucu gösterir"]
+    E["E · <b>Tarayıcı</b><br/>tek mesaj gösterir, hiçbir sonuç göstermez"]
+    A --> B
+    B --> C
+    B -->|dosya açılamadı| E
+    C -->|"200, status: ok"| D
+    C -->|"unreadable, hata, bozuk cevap veya bağlantı yok"| E
+```
+
+## Ön koşullar ve son koşullar
+
+**Önce:** kullanıcının en az bir trigger'ı var ve bir fotoğraf seçti.
+
+**Başarılı olursa:** cevaptaki her trigger tam bir kez, kendi sonucuyla görünür.
+
+**Başarısız olursa:** mesaj görünür, hiçbir trigger için sonuç görünmez. Kullanıcı başka fotoğraf seçebilir.
+
+## Değişmezler
+
+- `Not found` ve `No triggers found` yalnızca backend `not_found` dediyse görünür. Hata, okunamayan etiket veya tanınmayan bir
+  cevap hiçbir zaman `Not found` olarak görünmez.
+- Eski fotoğrafın sonucu, yeni fotoğrafın yanında hiçbir zaman görünmez.
+- Fotoğraf, trigger'lar ve cevap tarayıcının konsoluna yazılmaz, fotoğraf tarayıcıda saklanmaz.
+
+## Hata durumları
+
+Hepsinde kullanıcı aynı mesajı görür:
+
+- **Dosya açılamıyor:** istek gönderilmez.
+- **Etiket okunamadı** (`unreadable`) **veya backend hata döndü** (`400`, `413`, `502`, `504`).
+- **Bağlantı yok.**
+- **Cevabın biçimi bozuk** veya tanınmayan bir `verdict` var: cevabın hiçbir parçası gösterilmez.
+- **Hiç trigger yok:** backend `400` döner, ücretli çağrı yapılmaz. Doğru yönlendirme 1.5'te.
+
+**Bilinen eksik:** My Triggers sayfası 30'dan fazla, 50 karakterden uzun veya yalnızca noktalamadan oluşan trigger'ı
+kabul ediyor, backend ise etmiyor. Böyle tek bir trigger bile her kontrolü bu mesajla bitirir. Bu adımda düzeltilmez.
+
+## Kontroller
+
+B1-B51 değişmeden geçer.
+
+**Frontend, `frontend/tests/e2e/scan.spec.ts`** (gerçek sayfa ve gerçek fotoğraf hazırlama, `/api/check-label` cevabı
+sahte, F10 dışında telefon boyutunda Chromium). Test fotoğrafları testin içinde üretilir, gerçek etiket kullanılmaz:
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F1 | Sayfa açılır | `/scan` açılır | `Choose photo` ve ipucu görünür. Barkod alanı ve alerji uyarısı yok |
+| F2 | Üç sonuç | Trigger'lar `caffeine`, `hot pepper`, `tomato`. Fotoğraf seçilir, cevap sırayla `not_found`, `possible`, `found` | İstekte üç trigger var. Özet `1 trigger found` ve `1 possible`. `Watch out` altında sırayla `tomato` `Found`, `hot pepper` `Possible`; `No match` altında `caffeine` `Not found`. Fotoğraf görünür, alerji uyarısı yok |
+| F3 | Eşleşmesiz `possible` | Cevap `hazelnut` için `possible`, `matches: []` | `hazelnut` `Possible` |
+| F4 | Sonuç yok (6 örnek) | Cevap: `unreadable`; `400`; `502`; bağlantı hatası; `results` alanı olmayan `200`; biri tanınmayan `verdict` olan iki sonuç | Hepsinde mesaj görünür. Hiçbir trigger sonucu, grup başlığı veya özet görünmez |
+| F5 | İkinci fotoğraf | İlk fotoğraf sonuç verir. İkincinin cevabı bekletilir, sonra `502` döner | Beklerken `Checking the label…` ve `This usually takes a few seconds.` görünür; eski sonuç ve `Choose another photo` görünmez, yeni fotoğraf seçilemez. Sonra mesaj ve `Choose another photo` görünür, eski sonuç görünmez |
+| F6 | Fotoğraf hazırlanır (3 örnek) | EXIF yönü 6 olan 2000×1000 JPEG; 400×300 JPEG; 400×300 PNG | Giden fotoğraf EXIF'siz JPEG. Sırayla 770×1540 ve içeriği dik; 400×300; 400×300 |
+| F7 | Dosya fotoğraf değil | Adı `label.jpg` olan bir metin dosyası seçilir | Mesaj görünür, istek hiç gitmez |
+| F8 | Özet (3 örnek) | Cevap: iki `found`; yalnızca bir `possible` ve bir `not_found`; hepsi `not_found` | Sırayla `2 triggers found`; `1 possible trigger`; `No triggers found`. Üçüncüde `Watch out` başlığı yok |
+| F9 | Telefonda menü | Telefon boyutunda `/scan` açılır, sonuç gösterilir, sonra menüden `My Triggers` seçilir | Menü ekranın altında, beş sayfa da görünür. Sayfa yana kaymaz, en alta inince son yazı menünün üstünde kalır. My Triggers açılır |
+| F10 | Bilgisayarda menü | 1280 piksel genişlikte `/scan` açılır | Menü solda, alttaki menü görünmez |
+
+F1, F2, F4 (`unreadable`) ve F5 (beklerken) ekran görüntüsü kaydeder.
+
+**Elle** (`frontend/` içinde `npm run dev` açıkken, gerçek Mistral ile). HEIC fotoğraflar için Safari kullan:
+
+| # | Yap | Gör |
+|---|---|---|
+| L8 | Trigger'ların `tomato`, `süt`, `hot pepper`. "Tomatenmark", "Molkenpulver" ve yalnızca "Gewürze" yazan etiketleri seç | `tomato` ve `süt` `Found`, `hot pepper` `Possible` |
+| L9 | Telefonla dik çekilmiş bir HEIC fotoğrafı Safari'de seç | Fotoğraf ekranda dik durur, sonuç gelir |
+| L10 | İçindekiler listesi olmayan bir fotoğraf seç | Mesaj görünür, hiçbir sonuç görünmez |
+| L11 | Search sayfasında bir ürün ara, sonuca tıkla | Eskisi gibi çalışır |
+
+## Gerçek çağrılar ve ücret
+
+Otomatik testler ücretsizdir. Elle deneme için en fazla 15 fotoğraf, etiket başına yaklaşık 0,22 sentten **en fazla
+yaklaşık 4 sent**.
+
+## Kurulum (döngüden önce, `implementer`)
+
+- `@playwright/test` ve Chromium kurulur, `html5-qrcode` kaldırılır. Build bozulmasın diye barkod kodu da burada silinir,
+  Scan sayfasında geçici olarak yalnızca başlık kalır.
+- `frontend/playwright.config.ts`: telefon boyutu, görüntüler `test-results/` içine. Test sunucusu **ayrı bir portta**,
+  `LABEL_READER=fake` ve boş `MISTRAL_API_KEY` ile açılır, zaten açık olan bir sunucu kullanılmaz. **Neden:** açık duran
+  `npm run dev` gerçek Mistral'i çağırır.
+- `frontend/package.json`: `test:e2e` script'i.
+- `tsconfig` dosyaları: `npm run build`, `tests/e2e/` ve `playwright.config.ts` tiplerini de kontrol eder.
+- `.gitignore` ve ESLint: `test-results/` ve `playwright-report/` dışarıda kalır.
+
+## Döngüde değişebilecek dosyalar
+
+`frontend/src/pages/Scan.tsx`, `frontend/src/components/`, `frontend/src/utils/`, `frontend/src/index.css`,
+`progress.md`.
+
+## Hâlâ çalışmalı
+
+- Arama, ürün detayı, favoriler ve My Triggers sayfalarının içeriği değişmez: L11.
+- `npm test`, `npm run build` ve `npm run lint` hatasız biter.
+
+## Kapsam dışı
+
+- Eşleşen kelimeler, okunan metin ve eser miktar notu: 1.2.
+- Nedene göre mesajlar: 1.3. Aynı fotoğrafla tekrar deneme: 1.4. Trigger'sız kullanıcı: 1.5.
+- Telefon kamerasını açan düğme: 2.2. Diğer sayfaların telefon görünümü bu adımda düzeltilmez, ana sayfa 2.1'de yenilenir.
+- Yuka'daki geçmiş listesi ve satırların açılması. Eşleşen kelimeler 1.2'de gelir.
+- Fotoğrafı elle çevirme düğmesi.

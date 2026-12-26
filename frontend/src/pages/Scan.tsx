@@ -1,107 +1,119 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Html5Qrcode } from "html5-qrcode";
-import { Barcode } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Camera, LoaderCircle } from "lucide-react";
+import type { TriggerResult } from "../../server/types";
+import { LabelResults, LabelSummary } from "../components/LabelResults";
+import { useTriggers } from "../hooks/useTriggers";
+import { checkLabel } from "../utils/checkLabel";
+import { preparePhoto } from "../utils/preparePhoto";
+
+type Check =
+  | { state: "idle" }
+  | { state: "checking"; photo?: string }
+  | { state: "done"; photo: string; results: TriggerResult[] }
+  | { state: "failed"; photo?: string };
 
 export default function Scan() {
-  const navigate = useNavigate();
-  const [manualCode, setManualCode] = useState("");
-  const [manualError, setManualError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const { triggers } = useTriggers();
+  const [check, setCheck] = useState<Check>({ state: "idle" });
+  const idle = check.state === "idle";
+  const checking = check.state === "checking";
+  const photo = check.state === "idle" ? undefined : check.photo;
+  const input = useRef<HTMLInputElement>(null);
+  const hadFocus = useRef(false);
 
+  // The input loses keyboard focus while it is disabled, so give it back afterwards.
   useEffect(() => {
-    const scanner = new Html5Qrcode("reader");
-    scannerRef.current = scanner;
-
-    scanner
-      .start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 250, height: 250 } },
-        (decodedText) => {
-          scanner.stop().then(() => navigate(`/product/${decodedText}`));
-        },
-        () => {
-          // Per-frame decode errors are noisy; ignore them.
-        },
-      )
-      .catch(() => setError("Camera access denied or not available."));
-
-    return () => {
-      if (scannerRef.current?.isScanning) {
-        scannerRef.current.stop().catch(() => {});
-      }
-    };
-  }, [navigate]);
-
-  function handleManualSubmit(e: { preventDefault: () => void }) {
-    e.preventDefault();
-    const code = manualCode.trim();
-    if (!/^\d{8,13}$/.test(code)) {
-      setManualError("Barcode must be 8–13 digits.");
-      return;
+    if (!checking && hadFocus.current && document.activeElement === document.body) {
+      input.current?.focus({ preventScroll: true });
     }
-    setManualError(null);
-    navigate(`/product/${code}`);
+  }, [checking]);
+
+  async function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = ""; // so that the same photo can be chosen again
+    if (!file) return;
+
+    hadFocus.current = document.activeElement === event.target;
+    setCheck({ state: "checking" });
+    let photo: string | undefined;
+    try {
+      photo = await preparePhoto(file);
+      setCheck({ state: "checking", photo });
+      const image = photo.slice(photo.indexOf(",") + 1);
+      setCheck({ state: "done", photo, results: await checkLabel({ image, triggers }) });
+    } catch {
+      setCheck({ state: "failed", photo });
+    }
   }
 
   return (
-    <div className="max-w-md space-y-6">
+    <div className="max-w-md space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-text">Scan a Product</h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Point your camera at a barcode to check it against your triggers.
-        </p>
+        <h1 className="text-xl font-bold text-text">Check a label</h1>
+        {idle && (
+          <p className="mt-1 text-sm text-text-secondary">
+            Choose a photo of the ingredients list to check it against your triggers.
+          </p>
+        )}
       </div>
 
-      {/* Camera viewfinder - html5-qrcode injects the live video into #reader */}
-      <div className="relative w-full overflow-hidden rounded-2xl border border-border bg-black aspect-square [&_video]:size-full [&_video]:object-cover [&>div]:border-0!">
-        <div
-          id="reader"
-          className="w-full h-full"
-        />
-
-        <span className="pointer-events-none absolute left-6 top-6 size-8 rounded-tl-lg border-l-2 border-t-2 border-primary" />
-        <span className="pointer-events-none absolute right-6 top-6 size-8 rounded-tr-lg border-r-2 border-t-2 border-primary" />
-        <span className="pointer-events-none absolute bottom-6 left-6 size-8 rounded-bl-lg border-b-2 border-l-2 border-primary" />
-        <span className="pointer-events-none absolute bottom-6 right-6 size-8 rounded-br-lg border-b-2 border-r-2 border-primary" />
-
-        {error && (
-          <div className="absolute inset-0 flex items-center justify-center bg-surface p-6 text-center text-sm text-text-secondary">
-            {error}
+      <section className={idle ? "" : "rounded-2xl border border-border bg-surface p-5 shadow-card"}>
+        {/* As tall as the photo from the start, so that the card does not grow when the photo appears. */}
+        <div className={`flex flex-wrap items-center gap-4 ${idle ? "" : "min-h-24"}`}>
+          {photo && (
+            <img
+              src={photo}
+              alt="Selected label photo"
+              className="size-24 shrink-0 rounded-xl bg-background object-contain"
+            />
+          )}
+          <div className="flex min-w-36 flex-1 flex-col items-start gap-2">
+            {/* Always on the page, so that screen readers announce what appears in it. */}
+            <div role="status">
+              {checking && (
+                <div className="flex items-start gap-2.5">
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="size-5 shrink-0 animate-spin text-primary motion-reduce:animate-none"
+                  />
+                  <div>
+                    <p className="text-sm font-medium text-text">Checking the label…</p>
+                    <p className="text-sm text-text-secondary">This usually takes a few seconds.</p>
+                  </div>
+                </div>
+              )}
+              {check.state === "done" && <LabelSummary results={check.results} />}
+              {check.state === "failed" && (
+                <p className="text-sm font-medium text-text">Couldn't check this label. Please try another photo.</p>
+              )}
+            </div>
+            <label
+              className={`cursor-pointer rounded-xl text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${
+                idle
+                  ? "flex items-center gap-2 bg-primary px-5 py-3 text-white transition-colors hover:bg-primary-hover"
+                  : "text-primary hover:text-primary-hover"
+              } ${checking ? "hidden" : ""}`}>
+              {idle && <Camera aria-hidden="true" className="size-4" />}
+              {idle ? "Choose photo" : "Choose another photo"}
+              <input
+                ref={input}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                disabled={checking}
+                onChange={handleChange}
+              />
+            </label>
           </div>
-        )}
-      </div>
+        </div>
+        {check.state === "done" && <LabelResults results={check.results} />}
+      </section>
 
-      <form
-        onSubmit={handleManualSubmit}
-        className="w-full space-y-3 rounded-xl border border-border bg-surface p-4">
-        <div className="flex items-center gap-2 text-sm font-medium text-text">
-          <Barcode className="size-4 text-primary" />
-          Enter barcode manually
-        </div>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            inputMode="numeric"
-            value={manualCode}
-            onChange={(e) => {
-              setManualCode(e.target.value);
-              if (manualError) setManualError(null);
-            }}
-            placeholder="e.g. 3017620422003"
-            className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm text-text placeholder:text-text-muted outline-none focus:border-primary transition-colors"
-          />
-          <button
-            type="submit"
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover transition-colors">
-            Go
-          </button>
-        </div>
-        {manualError && (
-          <p className="text-sm text-red-500">{manualError}</p>
-        )}
-      </form>
+      {idle && (
+        <p className="text-sm text-text-secondary">
+          Tip: get close to the label and make sure the whole list is visible.
+        </p>
+      )}
     </div>
   );
 }

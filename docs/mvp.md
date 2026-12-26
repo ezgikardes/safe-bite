@@ -20,7 +20,7 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | Story | Taraf | Issue | Durum |
 |---|---|---|---|
 | **F1 · Etiketi kontrol et** | | | |
-| 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | adım a merge edildi (#8) |
+| 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | adım a (#8) ve adım b (#9) merge edildi |
 | 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür | FE | #2 | |
 | 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | |
 | 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | |
@@ -50,6 +50,10 @@ FE:
   Barkod tarayıcı ve `html5-qrcode` burada kaldırılır.
   Fotoğraf gönderilmeden önce tarayıcıda dik çevrilir: yan giden fotoğrafta model metni okuyamıyor veya uyduruyor.
   Fotoğraf seçilirken "listenin tamamı görünsün, etikete yaklaş" ipucu görünür: net ama kesik bir listeyi kod her zaman yakalayamaz.
+  `possible` sonucu eşleşmesiz gelebilir (`matches: []`), ekran bunu da göstermeli.
+
+  Görünüş Yuka'nın sonuç ekranını örnek alır. Dar ekranda soldaki menünün yerini alt menü alır.
+
 - Başka her cevapta tek ve basit bir mesaj görünür. 1.3 ve 1.4 bu mesajı yararlı hale getirir.
 
 **Kabul kriterleri**
@@ -59,7 +63,6 @@ FE:
 - [ ] Trigger'ım etikette birebir yazıyorsa, yapay zekâ ne derse desin `Found` görürüm.
 - [ ] Etiket okunamadığında veya kontrol başarısız olduğunda hiçbir zaman `Not found` görmem.
 - [ ] Yaklaşık 10 gerçek etiketi denediğimde, etikette olan hiçbir trigger `Not found` çıkmaz.
-- [ ] "Not suitable for severe allergies" notunu her zaman görürüm.
 - [ ] API anahtarı yalnızca sunucudadır. Fotoğraf, trigger'lar ve etiket metni loglarda yoktur.
 - [ ] Testler, build ve lint geçer.
 
@@ -183,7 +186,7 @@ Uygulama ancak alışveriş yapılan yerde işe yarar. Bunun için yayında olma
 
 **Kapsam**
 BE: yok.
-FE: fotoğraf çekme düğmesi telefonun kamerasını açar, sayfa telefon ekranına sığar.
+FE: fotoğraf çekme düğmesi telefonun kamerasını açar. Alt menü 1.1'de yapıldı.
 Deploy: Vercel, ortam değişkeni olarak API anahtarı, IP başına istek sınırı, Mistral'de aylık harcama sınırı. Netlify
 ayarları kaldırılır, `backend-v2` `main`'e merge edilir. Hesapları, anahtarı ve sınırları kullanıcı kendisi girer.
 
