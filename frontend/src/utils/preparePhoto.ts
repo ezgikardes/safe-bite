@@ -18,8 +18,12 @@ export async function preparePhoto(file: File): Promise<string> {
     const context = canvas.getContext("2d")!;
     context.fillStyle = "#ffffff"; // JPEG has no transparency
     context.fillRect(0, 0, canvas.width, canvas.height);
+    context.imageSmoothingQuality = "high"; // keep small label text readable
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+    const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+    // An empty canvas gives "data:," instead of throwing.
+    if (!dataUrl.startsWith("data:image/jpeg")) throw new Error("Could not prepare the photo");
+    return dataUrl;
   } finally {
     URL.revokeObjectURL(url);
   }

@@ -85,7 +85,7 @@ export default function Scan() {
           Tip: get close to the label and make sure the whole list is visible.
         </p>
       )}
-      <p className="text-xs text-text-muted">Not suitable for severe allergies.</p>
+      <p className="text-sm text-text-secondary">Not suitable for severe allergies.</p>
     </div>
   );
 }
