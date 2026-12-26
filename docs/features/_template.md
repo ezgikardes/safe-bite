@@ -66,6 +66,9 @@ B: backend, F: frontend, L: elle.
 
 **Frontend, `<test dosyası>`:**
 
+Kullanıcının ekranda gördüğü davranışlar `tests/e2e/<ad>.spec.ts` içinde Playwright ile test edilir. Kurallar:
+`docs/workflow.md`, "Ekran testleri". Ekran değişmiyorsa bu paragrafı sil.
+
 | # | Durum | Ne yapılır | Ne beklenir |
 |---|---|---|---|
 | F1 | | | |

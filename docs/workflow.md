@@ -60,7 +60,7 @@ Kullanıcı iki yerde devreye girer: başta spec'i onaylar, sonda dener ve merge
    PASS gelince commit edilir ve `loop-start-<issue no>` etiketi konur. Adımlı story'de sonuna adım harfi gelir:
    `loop-start-1a`. Bundan sonra testler ve spec değişmez.
 7. **Döngü:** `docs/loop-spec.md` kurallarıyla. Her turda main agent, `implementer`'a bir test grubu verir.
-8. **Son kontrol:** `verifier` çalışır. FAIL gelirse sorunlar bir sonraki turun girdisidir. PASS gelince commit edilir.
+8. **Son kontrol:** `verifier` çalışır, ekran değiştiyse ekran testlerini de çalıştırır ("Ekran testleri"). FAIL gelirse sorunlar bir sonraki turun girdisidir. PASS gelince commit edilir.
 9. **Review:** `reviewer` feature branch'in `backend-v2`'ye göre farkını okur. "Düzeltilmeli" bulguları
    `implementer` bir turda düzeltir, sonra `verifier` son kontrolü yeniden yapar. Bu tur, döngünün tur sınırına
    sayılmaz. "Öneri" bulguları pull request metnine yazılır.
@@ -82,6 +82,23 @@ Kullanıcı iki yerde devreye girer: başta spec'i onaylar, sonda dener ve merge
     edilince kapatılır.
 
 Onaylı spec'ten önce test, `verifier`'dan geçmiş testlerden önce uygulama kodu yazılmaz.
+
+## Ekran testleri
+
+Story kullanıcının ekranda gördüğü bir şeyi değiştiriyorsa Playwright testi de yazılır. **Neden:** `npm test` ve build,
+ekran bozukken de geçebilir.
+
+- **Sıra aynıdır:** ekran davranışları spec'te F satırı olur, testleri döngüden önce yazılır ve kilitlenir.
+- **Yer ve komut:** testler `frontend/tests/e2e/*.spec.ts` içindedir, `frontend/` içinde `npm run test:e2e` ile çalışır.
+  Ekran gerektirmeyen frontend mantığı `npm test` içinde kalır.
+- **Kurulum:** `@playwright/test`, tarayıcısı ve komut, ilk ihtiyaç duyan story'nin (1.1, adım c) spec'ine yazılır.
+- **Sahte cevap:** testler `/api/check-label` cevabını tarayıcıda sahte verir (`page.route`). Test sunucusu da
+  `LABEL_READER=fake` ile açılır, böylece gözden kaçan bir istek ücretli çağrıya dönüşmez.
+- **Az test:** ana akış ve kullanıcıyı yanıltabilecek hatalar. Renk, boşluk ve piksel karşılaştırması test edilmez.
+- **Ekran görüntüsü:** testler telefon boyutunda çalışır ve ana durumların görüntüsünü git'e girmeyen
+  `frontend/test-results/` klasörüne kaydeder. Main agent bunları pull request'i haber verirken kullanıcıya gösterir.
+  Görünüşe kullanıcı karar verir.
+- **Elle deneme kalır:** gerçek kamera ve gerçek etiket L satırlarında denenir.
 
 ## Sorulmadan ilerlerken
 

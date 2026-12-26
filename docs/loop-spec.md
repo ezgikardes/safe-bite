@@ -17,7 +17,7 @@ dönmez. Bu döngüde yapay zekâ cevabı sahtedir.
 - Kullanıcı spec'i onaylamıştır.
 - Testler yazılmış, `verifier` tarafından spec ile karşılaştırılmış (PASS) ve commit edilmiştir.
 - Testler sahte yapay zekâ cevabı kullanır. Böylece ücretsizdir ve her seferinde aynı sonucu verir.
-- `npm test` bütün testleri bir kez çalıştırıp biter.
+- `npm test` bütün testleri bir kez çalıştırıp biter. Spec'te ekran testi varsa `npm run test:e2e` de öyle.
 - Her şey commit edilmiştir (`.vscode/` hariç) ve başlangıç, başlangıç etiketiyle işaretlenmiştir.
   Örnek: `git tag loop-start-1a`.
 
@@ -26,7 +26,7 @@ dönmez. Bu döngüde yapay zekâ cevabı sahtedir.
 1. `progress.md` okunur.
 2. Testler çalıştırılır ve kalan bir test grubu seçilir: bir `describe` bloğu veya `describe` içermeyen bir test dosyası.
 3. `implementer` grubu geçiren en küçük değişikliği yapar.
-4. Bütün testler yeniden çalıştırılır.
+4. Bütün testler yeniden çalıştırılır. Spec'te ekran testi varsa `npm run test:e2e` de buna dahildir.
 5. Sonuç `progress.md`'ye yazılır.
 
 `implementer`'ın bir kez çağrılması bir turdur. Turları main agent sayar.
@@ -35,7 +35,8 @@ dönmez. Bu döngüde yapay zekâ cevabı sahtedir.
 
 1. `frontend/` içinde `npm test` geçer,
 2. `frontend/` içinde `npm run build` geçer (tipleri de kontrol eder),
-3. `verifier` `RESULT: PASS` döner.
+3. spec'te ekran testi varsa `frontend/` içinde `npm run test:e2e` geçer,
+4. `verifier` `RESULT: PASS` döner.
 
 `verifier` FAIL dönerse bulduğu sorunlar bir sonraki turun girdisidir.
 
