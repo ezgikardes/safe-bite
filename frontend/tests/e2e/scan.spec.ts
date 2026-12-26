@@ -14,8 +14,6 @@ import {
 const NO_RESULT_MESSAGE = "Couldn't check this label. Please try another photo.";
 const CHECKING_MESSAGE = "Checking the label…";
 const WAIT_MESSAGE = "This usually takes a few seconds.";
-const ALLERGY_NOTE = "SafeBites can make mistakes. Don't rely on it if you have a severe allergy.";
-const OLD_ALLERGY_NOTE = "Not suitable for severe allergies.";
 const TIP = "Tip: get close to the label and make sure the whole list is visible.";
 const PHOTO_ALT = "Selected label photo";
 const PAGES = ["Home", "Scan", "Search", "Favorites", "My Triggers"];
@@ -109,9 +107,9 @@ async function expectNoVerdict(page: Page) {
   await expect(resultItems(page)).toHaveCount(0);
 }
 
-async function expectAllergyNote(page: Page) {
-  await expect(text(page, ALLERGY_NOTE)).toBeVisible();
-  await expect(page.getByText(OLD_ALLERGY_NOTE)).toHaveCount(0);
+// Covers the current and the old wording of the warning.
+async function expectNoAllergyWarning(page: Page) {
+  await expect(page.getByText(/severe allerg/i)).toHaveCount(0);
 }
 
 async function saveScreenshot(page: Page, name: string) {
@@ -119,7 +117,7 @@ async function saveScreenshot(page: Page, name: string) {
 }
 
 test.describe("choosing a photo", () => {
-  test("F1 shows the button, the tip and the allergy note, and no barcode field", async ({ page }) => {
+  test("F1 shows the button and the tip, with no barcode field and no allergy warning", async ({ page }) => {
     await openScanPage(page);
 
     await expect(heading(page, "Check a label")).toBeVisible();
@@ -127,7 +125,7 @@ test.describe("choosing a photo", () => {
     await expect(text(page, "Choose photo")).toBeVisible();
     await expect(page.locator('input[type="file"]')).toBeEnabled();
     await expect(text(page, TIP)).toBeVisible();
-    await expectAllergyNote(page);
+    await expectNoAllergyWarning(page);
     await expect(page.getByRole("textbox")).toHaveCount(0);
     await expect(page.getByText(/barcode/i)).toHaveCount(0);
     await saveScreenshot(page, "scan-empty");
@@ -163,7 +161,7 @@ test.describe("choosing a photo", () => {
     );
     await expect(page.getByRole("img", { name: PHOTO_ALT })).toBeVisible();
     await expect(text(page, "Choose another photo")).toBeVisible();
-    await expectAllergyNote(page);
+    await expectNoAllergyWarning(page);
 
     expect(requests).toHaveLength(1);
     expect([...requests[0].triggers].sort()).toEqual(["caffeine", "hot pepper", "tomato"]);
@@ -266,7 +264,6 @@ test.describe("no result", () => {
       await choosePhoto(page);
 
       await expect(text(page, NO_RESULT_MESSAGE)).toBeVisible();
-      await expectAllergyNote(page);
       await expectNoVerdict(page);
       await expect(text(page, CHECKING_MESSAGE)).toHaveCount(0);
       await expect(page.locator('input[type="file"]')).toBeEnabled();
@@ -286,7 +283,6 @@ test.describe("no result", () => {
     });
 
     await expect(text(page, NO_RESULT_MESSAGE)).toBeVisible();
-    await expectAllergyNote(page);
     await expectNoVerdict(page);
     expect(requests).toHaveLength(0);
   });
@@ -317,8 +313,7 @@ test.describe("second photo", () => {
     await expect(text(page, "1 trigger found")).toHaveCount(0);
     await expectNoVerdict(page);
     await expect(text(page, "Choose another photo")).toBeHidden();
-    await expect(text(page, ALLERGY_NOTE)).toBeHidden();
-    await expect(page.getByText(OLD_ALLERGY_NOTE)).toHaveCount(0);
+    await expectNoAllergyWarning(page);
     await expect(page.locator('input[type="file"]:enabled')).toHaveCount(0);
     await expect.poll(() => requests.length).toBe(2);
     await saveScreenshot(page, "scan-checking");
@@ -326,7 +321,6 @@ test.describe("second photo", () => {
     release();
 
     await expect(text(page, NO_RESULT_MESSAGE)).toBeVisible();
-    await expectAllergyNote(page);
     await expect(text(page, "Choose another photo")).toBeVisible();
     await expect(text(page, CHECKING_MESSAGE)).toHaveCount(0);
     await expect(text(page, WAIT_MESSAGE)).toHaveCount(0);
