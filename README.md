@@ -41,6 +41,8 @@ npm run test:e2e # screen tests (first time: npx playwright install chromium)
 npm run preview  # preview production build
 ```
 
+Run these in `frontend/`. The label check needs a Mistral API key in `frontend/.env.local` (`MISTRAL_API_KEY=...`). Each check is a paid call. To try the page for free with a fake answer, run `LABEL_READER=fake npm run dev`.
+
 ## Project structure
 
 ```
