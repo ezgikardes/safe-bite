@@ -5,3 +5,5 @@ dist
 .env*
 .vercel
 frontend/label-photos/
+frontend/test-results/
+frontend/playwright-report/
