@@ -52,6 +52,8 @@ FE:
   Fotoğraf seçilirken "listenin tamamı görünsün, etikete yaklaş" ipucu görünür: net ama kesik bir listeyi kod her zaman yakalayamaz.
   `possible` sonucu eşleşmesiz gelebilir (`matches: []`), ekran bunu da göstermeli.
 
+  Görünüş Yuka'nın sonuç ekranını örnek alır. Dar ekranda soldaki menünün yerini alt menü alır.
+
 - Başka her cevapta tek ve basit bir mesaj görünür. 1.3 ve 1.4 bu mesajı yararlı hale getirir.
 
 **Kabul kriterleri**
@@ -185,7 +187,7 @@ Uygulama ancak alışveriş yapılan yerde işe yarar. Bunun için yayında olma
 
 **Kapsam**
 BE: yok.
-FE: fotoğraf çekme düğmesi telefonun kamerasını açar, sayfa telefon ekranına sığar.
+FE: fotoğraf çekme düğmesi telefonun kamerasını açar. Alt menü 1.1'de yapıldı.
 Deploy: Vercel, ortam değişkeni olarak API anahtarı, IP başına istek sınırı, Mistral'de aylık harcama sınırı. Netlify
 ayarları kaldırılır, `backend-v2` `main`'e merge edilir. Hesapları, anahtarı ve sınırları kullanıcı kendisi girer.
 
