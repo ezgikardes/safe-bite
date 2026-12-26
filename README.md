@@ -11,7 +11,7 @@ After a reflux diagnosis I spent months on a low-acid diet, struggling to figure
 ## Features
 
 - **Personal trigger list** — Add and remove ingredients you want to avoid; stored locally in the browser.
-- **Label check** — Choose a photo of the ingredients list and see `Found`, `Possible` or `Not found` for each trigger. Not suitable for severe allergies.
+- **Label check** — Choose a photo of the ingredients list and see `Found`, `Possible` or `Not found` for each trigger. It can make mistakes, so don't rely on it if you have a severe allergy.
 - **Search** — Full-text search across the Open Food Facts database.
 - **Product detail** — Image, brand, name, traffic-light safety badge (safe / caution / risky), trigger warnings, nutrient levels, and full ingredients.
 - **Favorites** — Save trusted products for quick access.
