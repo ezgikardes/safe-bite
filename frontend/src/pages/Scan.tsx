@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Camera, LoaderCircle, TriangleAlert } from "lucide-react";
+import { Camera, LoaderCircle } from "lucide-react";
 import type { TriggerResult } from "../../server/types";
 import { LabelResults, LabelSummary } from "../components/LabelResults";
 import { useTriggers } from "../hooks/useTriggers";
@@ -113,12 +113,6 @@ export default function Scan() {
         <p className="text-sm text-text-secondary">
           Tip: get close to the label and make sure the whole list is visible.
         </p>
-      )}
-      {!checking && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
-          <TriangleAlert aria-hidden="true" className="size-5 shrink-0" />
-          <p className="text-sm">SafeBites can make mistakes. Don't rely on it if you have a severe allergy.</p>
-        </div>
       )}
     </div>
   );

@@ -26,6 +26,7 @@ Hepsi `frontend/tests/e2e/scan.spec.ts` içinde:
 | R | Review düzeltmesi (tur sınırına sayılmaz) | Küçültmede yüksek kaliteli yumuşatma ve boş canvas'ta (`data:,`) hata (`utils/preparePhoto.ts`), alerji notu daha okunur (`pages/Scan.tsx`) | e2e 19/19, `npm test` 132/132, build ve lint temiz. Boş görsel geçici testle doğrulandı: mesaj görünür, istek gitmez, resim yok. Denetim olmadan istek gidiyordu |
 | L8-1 | Elle deneme düzeltmesi (kullanıcı onayladı) | Scan sayfasında geniş ekranda içerik My Triggers gibi sola hizalı (`pages/Scan.tsx`, `mx-auto` kaldırıldı) | e2e 19/19, `npm test` 132/132, build ve lint temiz. 1280 pikselde `/scan` ve `/my-triggers` başlıkları aynı x'te (248), 390 pikselde yerleşim değişmedi (geçici testle). 5174 dolu olduğu için e2e geçici bir config ile 5175 portunda çalıştı |
 | L10-1 | Elle deneme düzeltmesi (kullanıcı onayladı) | Beklerken dönen simge ve ikinci satır metin, `Choose another photo` ve alerji uyarısı gizli; yeni uyarı metni amber kutuda; klavyeyle seçimde odak kontrol bitince dosya alanına döner (`pages/Scan.tsx`) | e2e 19/19, `npm test` 132/132, build ve lint temiz. 390 pikselde kart beklerken ve sonuç yokken aynı yükseklikte (geçici testle). 5174 dolu olduğu için e2e geçici config ile 5175'te çalıştı |
+| L10-2 | Elle deneme düzeltmesi (kullanıcı kararı) | Alerji uyarısı kutusu Scan sayfasından kaldırıldı (`pages/Scan.tsx`) | e2e 19/19, `npm test` 132/132, build ve lint temiz. 5174 dolu olduğu için e2e geçici config ile 5175’te çalıştı |
 
 ## Kararlar
 
