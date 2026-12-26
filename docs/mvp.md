@@ -63,7 +63,8 @@ FE:
 - [ ] Trigger'ım etikette birebir yazıyorsa, yapay zekâ ne derse desin `Found` görürüm.
 - [ ] Etiket okunamadığında veya kontrol başarısız olduğunda hiçbir zaman `Not found` görmem.
 - [ ] Yaklaşık 10 gerçek etiketi denediğimde, etikette olan hiçbir trigger `Not found` çıkmaz.
-- [ ] "Not suitable for severe allergies" notunu her zaman görürüm.
+- [ ] Uygulamanın hata yapabileceğini ve ciddi alerjide ona güvenmemem gerektiğini, fotoğraf seçmeden önce ve her
+      sonuçta görürüm.
 - [ ] API anahtarı yalnızca sunucudadır. Fotoğraf, trigger'lar ve etiket metni loglarda yoktur.
 - [ ] Testler, build ve lint geçer.
 

@@ -560,7 +560,14 @@ Choose a photo of the ingredients list to check it against your triggers.
 [ Choose photo ]
 Tip: get close to the label and make sure the whole list is visible.
 
-Not suitable for severe allergies.
+⚠ SafeBites can make mistakes. Don't rely on it if you have a severe allergy.
+```
+
+**Kontrol sürerken:**
+
+```
+[fotoğraf]   ◌ Checking the label…
+             This usually takes a few seconds.
 ```
 
 **Sonuç gelince:**
@@ -581,9 +588,11 @@ Not suitable for severe allergies.
 │ No match                       │
 │ caffeine                    🟢 │
 │ Not found                      │
-│                                │
-│ Not suitable for severe        │
-│ allergies.                     │
+└────────────────────────────────┘
+┌────────────────────────────────┐
+│ ⚠ SafeBites can make mistakes. │
+│ Don't rely on it if you have a │
+│ severe allergy.                │
 └────────────────────────────────┘
 ```
 
@@ -603,12 +612,16 @@ Not suitable for severe allergies.
 - **Gruplar:** `Watch out` altında önce `Found`, sonra `Possible`; `No match` altında `Not found`. Aynı sonuçtakiler
   cevaptaki sırayla kalır. Boş grubun başlığı görünmez.
 - Sonuç yalnızca renkle değil, her zaman yazıyla da gösterilir.
-- Kontrol sürerken özetin yerinde `Checking the label…` görünür ve yeni fotoğraf seçilemez. **Neden şimdi:** cevap 3-9
+- Kontrol sürerken özetin yerinde dönen bir simge, `Checking the label…` ve `This usually takes a few seconds.` görünür.
+  `Choose another photo` ve alerji uyarısı gizlenir, yeni fotoğraf seçilemez. **Neden şimdi:** cevap 3-9
   saniye sürüyor, sayfa donmuş gibi görünmemeli. Bekleme ekranının geri kalanı 1.4'te.
 - Yeni fotoğraf seçilince önceki sonuç veya mesaj hemen kaybolur. Aynı fotoğraf yeniden seçilebilir.
 - Sonuç yoksa özetin yerinde tek mesaj görünür: `Couldn't check this label. Please try another photo.` Nedene göre ayrı
   mesajlar 1.3 ve 1.4'te.
-- `Not suitable for severe allergies.` notu her durumda görünür.
+- **Alerji uyarısı:** `SafeBites can make mistakes. Don't rely on it if you have a severe allergy.` Hafif renkli bir kutuda, uyarı
+  simgesiyle. Fotoğraf seçilmeden önce, her sonuçta ve hata mesajında görünür, yalnızca kontrol sürerken gizlenir.
+  **Neden (2026-12-26, elle denemede kararlaştırıldı):** eski cümle (`Not suitable for severe allergies.`) beklerken o ürün hakkında
+  bir sonuç gibi okunuyordu. Beklerken güvenilecek bir sonuç da yoktur.
 - Geniş ekranda içerik diğer sayfalar gibi sola hizalıdır, ortalanmaz (2026-12-26, elle denemede kararlaştırıldı).
 
 **Menü:** 768 pikselden dar ekranda soldaki menünün yerini, ekranın altında sabit duran bir menü alır. İçinde aynı beş
@@ -681,11 +694,11 @@ sahte, F10 dışında telefon boyutunda Chromium). Test fotoğrafları testin i�
 
 | # | Durum | Ne yapılır | Ne beklenir |
 |---|---|---|---|
-| F1 | Sayfa açılır | `/scan` açılır | `Choose photo`, ipucu ve `Not suitable for severe allergies.` görünür. Barkod alanı yok |
-| F2 | Üç sonuç | Trigger'lar `caffeine`, `hot pepper`, `tomato`. Fotoğraf seçilir, cevap sırayla `not_found`, `possible`, `found` | İstekte üç trigger var. Özet `1 trigger found` ve `1 possible`. `Watch out` altında sırayla `tomato` `Found`, `hot pepper` `Possible`; `No match` altında `caffeine` `Not found`. Fotoğraf ve alerji notu görünür |
+| F1 | Sayfa açılır | `/scan` açılır | `Choose photo`, ipucu ve alerji uyarısı görünür. Barkod alanı yok |
+| F2 | Üç sonuç | Trigger'lar `caffeine`, `hot pepper`, `tomato`. Fotoğraf seçilir, cevap sırayla `not_found`, `possible`, `found` | İstekte üç trigger var. Özet `1 trigger found` ve `1 possible`. `Watch out` altında sırayla `tomato` `Found`, `hot pepper` `Possible`; `No match` altında `caffeine` `Not found`. Fotoğraf ve alerji uyarısı görünür |
 | F3 | Eşleşmesiz `possible` | Cevap `hazelnut` için `possible`, `matches: []` | `hazelnut` `Possible` |
-| F4 | Sonuç yok (6 örnek) | Cevap: `unreadable`; `400`; `502`; bağlantı hatası; `results` alanı olmayan `200`; biri tanınmayan `verdict` olan iki sonuç | Hepsinde mesaj ve alerji notu görünür. Hiçbir trigger sonucu, grup başlığı veya özet görünmez |
-| F5 | İkinci fotoğraf | İlk fotoğraf sonuç verir. İkincinin cevabı bekletilir, sonra `502` döner | Beklerken `Checking the label…` görünür, eski sonuç görünmez, yeni fotoğraf seçilemez. Sonra yalnızca mesaj görünür ve yeniden fotoğraf seçilebilir |
+| F4 | Sonuç yok (6 örnek) | Cevap: `unreadable`; `400`; `502`; bağlantı hatası; `results` alanı olmayan `200`; biri tanınmayan `verdict` olan iki sonuç | Hepsinde mesaj ve alerji uyarısı görünür. Hiçbir trigger sonucu, grup başlığı veya özet görünmez |
+| F5 | İkinci fotoğraf | İlk fotoğraf sonuç verir. İkincinin cevabı bekletilir, sonra `502` döner | Beklerken `Checking the label…` ve `This usually takes a few seconds.` görünür; eski sonuç, `Choose another photo` ve alerji uyarısı görünmez, yeni fotoğraf seçilemez. Sonra mesaj, uyarı ve `Choose another photo` görünür, eski sonuç görünmez |
 | F6 | Fotoğraf hazırlanır (3 örnek) | EXIF yönü 6 olan 2000×1000 JPEG; 400×300 JPEG; 400×300 PNG | Giden fotoğraf EXIF'siz JPEG. Sırayla 770×1540 ve içeriği dik; 400×300; 400×300 |
 | F7 | Dosya fotoğraf değil | Adı `label.jpg` olan bir metin dosyası seçilir | Mesaj görünür, istek hiç gitmez |
 | F8 | Özet (3 örnek) | Cevap: iki `found`; yalnızca bir `possible` ve bir `not_found`; hepsi `not_found` | Sırayla `2 triggers found`; `1 possible trigger`; `No triggers found`. Üçüncüde `Watch out` başlığı yok |
