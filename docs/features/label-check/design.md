@@ -29,7 +29,6 @@ Tek bir soruya cevap verecek: **"Bu üründe benim trigger'ım var mı?"**
 Note: may contain traces of hazelnut.
 
 Text read from the label: "Weizenmehl, Tomatenmark, Gewürze, ..."
-SafeBites can make mistakes. Don't rely on it if you have a severe allergy.
 ```
 
 ## Kurallar
