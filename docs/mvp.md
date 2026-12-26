@@ -20,7 +20,7 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | Story | Taraf | Issue | Durum |
 |---|---|---|---|
 | **F1 · Etiketi kontrol et** | | | |
-| 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | adım a (#8) ve adım b (#9) merge edildi |
+| 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | tamamlandı (#8, #9, #10) |
 | 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür | FE | #2 | |
 | 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | |
 | 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | |
@@ -57,14 +57,14 @@ FE:
 - Başka her cevapta tek ve basit bir mesaj görünür. 1.3 ve 1.4 bu mesajı yararlı hale getirir.
 
 **Kabul kriterleri**
-- [ ] Trigger'ım "tomato" iken "Tomatenmark" yazan bir etiket seçtiğimde `Found` görürüm.
-- [ ] Trigger'ım "süt" iken etikette "Molkenpulver" yazıyorsa `Found` görürüm.
-- [ ] Trigger'ım "hot pepper" iken etikette yalnızca "Gewürze" yazıyorsa `Possible` görürüm.
-- [ ] Trigger'ım etikette birebir yazıyorsa, yapay zekâ ne derse desin `Found` görürüm.
-- [ ] Etiket okunamadığında veya kontrol başarısız olduğunda hiçbir zaman `Not found` görmem.
-- [ ] Yaklaşık 10 gerçek etiketi denediğimde, etikette olan hiçbir trigger `Not found` çıkmaz.
-- [ ] API anahtarı yalnızca sunucudadır. Fotoğraf, trigger'lar ve etiket metni loglarda yoktur.
-- [ ] Testler, build ve lint geçer.
+- [x] Trigger'ım "tomato" iken "Tomatenmark" yazan bir etiket seçtiğimde `Found` görürüm.
+- [x] Trigger'ım "süt" iken etikette "Molkenpulver" yazıyorsa `Found` görürüm.
+- [x] Trigger'ım "hot pepper" iken etikette yalnızca "Gewürze" yazıyorsa `Possible` görürüm.
+- [x] Trigger'ım etikette birebir yazıyorsa, yapay zekâ ne derse desin `Found` görürüm.
+- [x] Etiket okunamadığında veya kontrol başarısız olduğunda hiçbir zaman `Not found` görmem.
+- [x] Yaklaşık 10 gerçek etiketi denediğimde, etikette olan hiçbir trigger `Not found` çıkmaz.
+- [x] API anahtarı yalnızca sunucudadır. Fotoğraf, trigger'lar ve etiket metni loglarda yoktur.
+- [x] Testler, build ve lint geçer.
 
 **Kapsam dışı**
 Eşleşen kelimeler (1.2), yararlı mesajlar (1.3, 1.4), telefon kamerası ve yayın (2.2).
@@ -144,11 +144,17 @@ Trigger yoksa karşılaştırılacak bir şey de yok.
 
 **Kapsam**
 BE: yok.
-FE: Scan sayfası önce trigger listesine bakar.
+FE:
+- Scan sayfası önce trigger listesine bakar.
+- My Triggers, backend'in reddettiği trigger'ları kabul etmez: 50 karakterden uzun, 30'dan fazla veya yalnızca
+  noktalama. Bugün böyle bir trigger varken her kontrol hata mesajıyla biter.
+- My Triggers dar telefonda (320 piksel) yana kaymaz.
 
 **Kabul kriterleri**
 - [ ] Hiç trigger'ım yokken Scan sayfasını açtığımda önce trigger eklemem gerektiğini ve My Triggers linkini görürüm.
 - [ ] Trigger ekleyip geri döndüğümde fotoğraf seçebilirim.
+- [ ] Kontrolde kullanılamayacak bir trigger eklemeye çalıştığımda eklenmez ve nedenini görürüm.
+- [ ] My Triggers sayfası 320 piksel genişlikte yana kaymaz.
 - [ ] Testler, build ve lint geçer.
 
 **Kapsam dışı**
