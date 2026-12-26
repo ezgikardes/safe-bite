@@ -609,6 +609,7 @@ Not suitable for severe allergies.
 - Sonuç yoksa özetin yerinde tek mesaj görünür: `Couldn't check this label. Please try another photo.` Nedene göre ayrı
   mesajlar 1.3 ve 1.4'te.
 - `Not suitable for severe allergies.` notu her durumda görünür.
+- Geniş ekranda içerik diğer sayfalar gibi sola hizalıdır, ortalanmaz (2026-12-26, elle denemede kararlaştırıldı).
 
 **Menü:** 768 pikselden dar ekranda soldaki menünün yerini, ekranın altında sabit duran bir menü alır. İçinde aynı beş
 sayfa, simge ve adıyla durur, açık olan sayfa belli olur. Sayfanın sonu menünün altında kalmaz. Daha geniş ekranda
