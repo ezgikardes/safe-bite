@@ -45,6 +45,7 @@ npm run dev       # yerel sunucu (http://localhost:5173)
 npm run build     # tip kontrolü + canlı build
 npm run lint      # ESLint
 npm test          # testler (bir kez çalışır)
+npm run test:e2e  # ekran testleri (Playwright, ilk seferde: npx playwright install chromium)
 npm run preview   # canlı build'i yerelde göster
 ```
 
@@ -55,14 +56,14 @@ uygulamasıdır. Bugün ürün bilgisi Open Food Facts'ten gelir. MVP bunun yeri
 
 ### Sayfalar
 
-Bütün sayfalar `Layout` (`frontend/src/components/Layout.tsx`) içinde çizilir: `Sidebar` ve `<Outlet />`.
+Bütün sayfalar `Layout` (`frontend/src/components/Layout.tsx`) içinde çizilir: `Sidebar` (768 pikselden dar ekranda alt menü) ve `<Outlet />`.
 Adresler `frontend/src/App.tsx` içinde tanımlıdır:
 
 | Adres | Sayfa |
 |---|---|
 | `/` | Ana sayfa |
 | `/search` | Ürün arama |
-| `/scan` | Barkod tarama |
+| `/scan` | Etiket fotoğrafı kontrolü |
 | `/my-favorite-products` | Favori ürünler |
 | `/my-triggers` | Kişisel trigger'lar |
 | `/product/:id` | Ürün detayı |

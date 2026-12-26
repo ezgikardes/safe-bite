@@ -2,7 +2,7 @@
 
 > Your reflux & gastritis buddy. Scan or search any product to see if it's safe for you.
 
-SafeBites is a React + TypeScript web app that lets people living with food sensitivities — especially reflux and gastritis — check products against a personal list of trigger ingredients. Add your triggers once, then scan a barcode or search by name and get an instant safe / caution / risky assessment.
+SafeBites is a React + TypeScript web app that lets people living with food sensitivities — especially reflux and gastritis — check products against a personal list of trigger ingredients. Add your triggers once, then choose a photo of an ingredients label to see which of your triggers it contains, or search for a product by name.
 
 ## Why this exists
 
@@ -11,8 +11,7 @@ After a reflux diagnosis I spent months on a low-acid diet, struggling to figure
 ## Features
 
 - **Personal trigger list** — Add and remove ingredients you want to avoid; stored locally in the browser.
-- **Barcode scanning** — Camera-based scanner using `html5-qrcode`. Detected barcode opens the product page automatically.
-- **Manual barcode entry** — For when the camera can't read a code, with format validation.
+- **Label check** — Choose a photo of the ingredients list and see `Found`, `Possible` or `Not found` for each trigger. Not suitable for severe allergies.
 - **Search** — Full-text search across the Open Food Facts database.
 - **Product detail** — Image, brand, name, traffic-light safety badge (safe / caution / risky), trigger warnings, nutrient levels, and full ingredients.
 - **Favorites** — Save trusted products for quick access.
@@ -25,7 +24,8 @@ After a reflux diagnosis I spent months on a low-acid diet, struggling to figure
 - **React Router v7** (client-side routing, dynamic routes)
 - **Tailwind CSS v4** (via `@tailwindcss/vite` plugin, custom theme tokens in `index.css`)
 - **React Hook Form** (form state, validation)
-- **html5-qrcode** (camera barcode scanning)
+- **Mistral** (reads the label photo, called only from the server)
+- **Vitest** and **Playwright** (tests)
 - **lucide-react** (icons)
 - **Open Food Facts API** (product data — free, collaborative database)
 
@@ -36,6 +36,8 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # type-check + production build
 npm run lint     # ESLint
+npm test         # unit tests
+npm run test:e2e # screen tests (first time: npx playwright install chromium)
 npm run preview  # preview production build
 ```
 
@@ -47,7 +49,7 @@ src/
     Header.tsx              Top bar with search
     Layout.tsx              Sidebar + main + footer wrapper
     ProductCard.tsx         Reusable product card with favorite button
-    Sidebar.tsx             Left navigation
+    Sidebar.tsx             Left navigation, bottom menu on phones
   context/
     TriggerContext.tsx      createContext + type definition
     TriggerProvider.tsx     Provider component with localStorage sync
@@ -55,7 +57,7 @@ src/
     useTriggers.ts          Custom hook to access trigger context
   pages/
     Home.tsx                Hero + "How it works" steps
-    Scan.tsx                Camera scanner + manual barcode entry
+    Scan.tsx                Label photo + result for each trigger
     Search.tsx              Full-text product search
     ProductDetail.tsx       Product info, safety badge, triggers, nutrients
     MyTriggers.tsx          Trigger ingredient management (React Hook Form)
@@ -72,7 +74,7 @@ src/
 | Path                    | Page                         |
 | ----------------------- | ---------------------------- |
 | `/`                     | Home                         |
-| `/scan`                 | Barcode scanner              |
+| `/scan`                 | Label check                  |
 | `/search`               | Search products              |
 | `/my-favorite-products` | Saved favorites              |
 | `/my-triggers`          | Personal trigger ingredients |
