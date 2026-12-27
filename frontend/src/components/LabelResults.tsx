@@ -42,12 +42,21 @@ export function LabelSummary({ results }: { results: TriggerResult[] }) {
   );
 }
 
+// Hyphenates long words only; a word that cannot be hyphenated still breaks.
+const WRAP_LONG_WORDS = "wrap-break-word hyphens-auto [hyphenate-limit-chars:12_4_4]";
+
 // The English meaning is left out when it adds nothing to the word on the label.
-function matchLine({ original, english }: Match) {
-  const word = original.trim();
-  const meaning = english.trim();
+function MatchLine({ match }: { match: Match }) {
+  const word = match.original.trim();
+  const meaning = match.english.trim();
   const same = meaning === "" || meaning.toLowerCase() === word.toLowerCase();
-  return same ? `"${word}"` : `"${word}" (${meaning})`;
+
+  return (
+    <p className={`${WRAP_LONG_WORDS} text-sm text-text-secondary`}>
+      {/* Labels are mostly German, and English rules do not hyphenate capitalized words. */}
+      "<span lang="de">{word}</span>"{!same && ` (${meaning})`}
+    </p>
+  );
 }
 
 function TracesNote({ traces }: { traces: string[] }) {
@@ -55,7 +64,7 @@ function TracesNote({ traces }: { traces: string[] }) {
   if (names.length === 0) return null;
 
   return (
-    <p className="mt-4 wrap-break-word text-sm text-text-secondary">{`Note: may contain traces of ${names.join(", ")}.`}</p>
+    <p className={`mt-4 ${WRAP_LONG_WORDS} text-sm text-text-secondary`}>{`Note: may contain traces of ${names.join(", ")}.`}</p>
   );
 }
 
@@ -80,11 +89,7 @@ function ResultGroups({ results }: { results: TriggerResult[] }) {
                 <p className="wrap-break-word text-sm font-medium text-text">{trigger}</p>
                 <p className="text-sm text-text-secondary">{VERDICT_STYLES[verdict].label}</p>
                 {verdict !== "not_found" &&
-                  matches.map((match, index) => (
-                    <p key={index} className="wrap-break-word text-sm text-text-secondary">
-                      {matchLine(match)}
-                    </p>
-                  ))}
+                  matches.map((match, index) => <MatchLine key={index} match={match} />)}
               </div>
               <Dot verdict={verdict} />
             </li>
@@ -99,7 +104,9 @@ function LabelText({ text }: { text: string }) {
   return (
     <div className="mt-6 border-t border-border pt-5">
       <h2 className="text-base font-bold text-text">Text read from the label</h2>
-      <p className="mt-2 wrap-break-word text-sm text-text-secondary">{text}</p>
+      <p lang="de" className={`mt-2 ${WRAP_LONG_WORDS} text-sm text-text-secondary`}>
+        {text}
+      </p>
     </div>
   );
 }
