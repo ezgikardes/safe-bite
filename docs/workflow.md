@@ -67,10 +67,12 @@ Kullanıcı iki yerde devreye girer: başta spec'i onaylar, sonda dener ve merge
 10. **Pull request:** Feature branch push edilir ve `backend-v2`'ye pull request açılır. Metninde ne yapıldığı,
     `verifier` sonucu, `reviewer` önerileri, tur sayısı, **kendi başına verilen kararlar** ve denenecek L satırları yazar.
     Adımlı story'de her adımın (a, b, c) sonunda ayrı bir pull request açılır.
+11. **CI:** Pull request'te GitHub Actions kontrolleri çalışır. Main agent sonucu bekler, kullanıcıya ancak yeşil
+    olunca "denemeye hazır" der. Kırmızıysa "CI" bölümündeki kurallar geçerlidir.
 
 **Kullanıcıyla birlikte**
 
-11. **Elle deneme ve merge:** Kullanıcı L satırlarını dener. → **Kullanıcı merge'e karar verir**
+12. **Elle deneme ve merge:** Kullanıcı L satırlarını dener. → **Kullanıcı merge'e karar verir**
     Bir L satırı beklenen sonucu vermezse:
     - Main agent önce nedenini bulur ve kullanıcıya anlatır. Neden bulunmadan düzeltme yapılmaz.
     - Spec'e uyan düzeltme sorulmadan yapılır. Örnek: yapay zekâ talimatının ince ayarı.
@@ -100,6 +102,26 @@ ekran bozukken de geçebilir.
   Görünüşe kullanıcı karar verir.
 - **Elle deneme kalır:** gerçek kamera ve gerçek etiket L satırlarında denenir.
 
+## CI
+
+`.github/workflows/ci.yml`, `backend-v2` ve `main`'e açılan her pull request'te ve `backend-v2`'ye her merge'den sonra
+çalışır. **Neden:** kontrolleri temiz bir makinede tekrarlar, yalnızca yerelde çalışan kodu yakalar.
+
+- **Kontroller:** lint, build ve `npm test` bir işte, ekran testleri paralel ikinci işte.
+- **Anahtar yok:** testler sahte yapay zekâ cevabı kullanır, GitHub'a API anahtarı konmaz.
+- **Sonucu izlemek:** `gh pr checks <pr no> --watch`. Hata logu: `gh run view <run id> --log-failed`. Ekran testi
+  kalırsa görüntüler çalışmanın sayfasında `screen-test-results` adıyla durur.
+
+CI kırmızıysa:
+
+1. Main agent logdan nedeni bulur. Neden bulunmadan düzeltme yapılmaz.
+2. `implementer` düzeltir, `verifier` son kontrolü yeniden yapar, sonra commit ve push edilir. Kullanıcıya neyin neden
+   kırıldığı bir iki cümleyle yazılır.
+3. En fazla **3 deneme** yapılır, sonra durulur. Bu denemeler döngünün tur sınırına sayılmaz.
+
+CI yeşil olsun diye test veya kontrol atlanmaz, silinmez, gevşetilmez. Kod değişmeden yeniden çalıştırmak yalnızca
+sorun GitHub'dan veya ağdan kaynaklanıyorsa yapılır.
+
 ## Sorulmadan ilerlerken
 
 **Küçük belirsizlik:** Spec'e uyan en basit yol seçilir, `progress.md`'de "Kararlar" başlığı altına bir satır yazılır,
@@ -111,6 +133,7 @@ tek mesajda yazılır.
 - Spec kendisiyle çelişiyor veya kullanıcının gördüğü bir davranışı söylemiyor.
 - Bir test yanlış görünüyor ya da spec'in değişmesi gerekiyor.
 - `docs/loop-spec.md` içindeki tur sınırına ulaşıldı.
+- CI 3 düzeltme denemesinden sonra hâlâ kırmızı.
 - Spec'te onaylanmamış bir paket, ücretli çağrı veya izinli klasörlerin dışında değişiklik gerekiyor.
 - Bir komut izin verilmediği için çalışmıyor. Başka bir yoldan dolaşılmaz.
 
