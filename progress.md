@@ -39,6 +39,10 @@ Hepsi `frontend/tests/e2e/label-details.spec.ts` içinde:
 - **Boşluklar:** `original` ve `english` ekrana baştaki ve sondaki boşluklar atılarak yazılır. Yalnızca boşluktan oluşan
   `original` boş sayılır, cevap reddedilir.
 - **Satır sonu:** `ingredientsText` olduğu gibi tek paragrafa konur, içindeki satır sonları ekranda boşluk gibi görünür.
+- **Tablo satırı (B52, B53):** `|` ile başlayan satırdır. Hizalamalı ayraçlar (`|:---|`) da silinir. Tablo olmayan
+  satırdaki `|` etiketin yazısı sayılır ve kalır. Temizlik, okunamadı kurallarından önce yapılır, sondaki boş hücre
+  virgülü gizlemez.
+- **Sütunlu tablo:** diller yan yana sütunlardaysa hücreler satır satır okunur, listeler karışabilir. Bu düzeltmenin dışında.
 
 ## Son kontrolde kod okunarak bakılacaklar
 
@@ -47,3 +51,4 @@ Testleri yok, spec'te veya "Kararlar"da yazıyor:
 - `not_found` sonucunda `matches` dolu gelse bile eşleşme satırı görünmez.
 - `original` ve `english` boşluklar atılarak karşılaştırılır. Yalnızca boşluktan oluşan `original` reddedilir.
 - Konsola yazılmaz.
+- Hizalamalı tablo ayracı (`|:---|`) silinir. Tablo olmayan satırdaki `|` kalır. Sondaki boş hücre virgülü gizlemez.

@@ -287,6 +287,60 @@ describe("markdown", () => {
   });
 });
 
+describe("tables", () => {
+  // The spec does not say which white space is left between the cells.
+  const singleSpaced = (text: string) => text.replace(/\s+/g, " ").trim();
+
+  it("B52 removes table marks before the search and from the ingredient text", async () => {
+    // OCR reads a label with one language under another as a table. The NL row has no spaces around the pipes.
+    const markdown = [
+      "| EN | Ingredients: Tomato, Salt. |",
+      "| --- | --- |",
+      "| DE | Zutaten: Tomaten, Salz. |",
+      "| FR | Ingrédients: Tomate, Sel. |",
+      "|NL|Ingrediënten: Tomaten, Zout.|",
+      "| RO | Ingrediente: Rosii, Sare. |",
+    ].join("\n");
+    const ingredientItems = ["Tomato", "Salt", "Tomaten", "Salz", "Tomate", "Sel", "Tomaten", "Zout", "Rosii", "Sare"];
+    const fetchMock = stubFetch({
+      ocr: () => ocrAnswer(markdown),
+      chat: () => chatAnswer(JSON.stringify({ ...searchAnswer, ingredientItems })),
+    });
+    const result = await read();
+
+    const { labelText: searched } = JSON.parse(dataSentToSearch(fetchMock)) as { labelText: string };
+    expect(searched).not.toMatch(/\||---/);
+    expect(singleSpaced(searched)).toBe(
+      "EN Ingredients: Tomato, Salt. DE Zutaten: Tomaten, Salz. FR Ingrédients: Tomate, Sel. " +
+        "NL Ingrediënten: Tomaten, Zout. RO Ingrediente: Rosii, Sare.",
+    );
+
+    expect(result).toMatchObject({ status: "ok" });
+    const { ingredientsText } = result as { ingredientsText: string };
+    expect(ingredientsText).not.toMatch(/\||---/);
+    expect(singleSpaced(ingredientsText)).toBe(
+      "Tomato, Salt. DE Zutaten: Tomaten, Salz. FR Ingrédients: Tomate, Sel. " +
+        "NL Ingrediënten: Tomaten, Zout. RO Ingrediente: Rosii, Sare",
+    );
+  });
+
+  it("B53 answers cut_off without a search when the last table cell ends with a comma", async () => {
+    const markdown = [
+      "| EN | Ingredients: Tomato, Salt. |",
+      "| --- | --- |",
+      "| DE | Zutaten: Tomaten, Salz, |",
+    ].join("\n");
+    // The items are in the text, so a search would give a normal result.
+    const ingredientItems = ["Tomato", "Salt", "Tomaten", "Salz"];
+    const fetchMock = stubFetch({
+      ocr: () => ocrAnswer(markdown),
+      chat: () => chatAnswer(JSON.stringify({ ...searchAnswer, ingredientItems })),
+    });
+    expect(await read()).toEqual({ status: "unreadable", reason: "cut_off" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+});
+
 describe("failures", () => {
   it.each([[""], [undefined]])("B24 throws without calling Mistral when the key is %j", async (key) => {
     const fetchMock = stubFetch();
