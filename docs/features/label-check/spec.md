@@ -739,3 +739,128 @@ yaklaşık 4 sent**.
 - Telefon kamerasını açan düğme: 2.2. Diğer sayfaların telefon görünümü bu adımda düzeltilmez, ana sayfa 2.1'de yenilenir.
 - Yuka'daki geçmiş listesi ve satırların açılması. Eşleşen kelimeler 1.2'de gelir.
 - Fotoğrafı elle çevirme düğmesi.
+
+---
+
+# Story 1.2: Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür
+
+Issue: #2 · Tasarım: `docs/features/label-check/design.md`
+
+Sonuç kartı, her trigger'ın sonucunun altında cevabın etiketteki hangi kelimeden geldiğini ve bu kelimenin
+İngilizce anlamını gösterir. Kartın altında eser miktar notu ve etiketten okunan içindekiler metni yer alır.
+Backend değişmez.
+
+## Arayüz
+
+### Backend
+
+Değişiklik yok. `status: "ok"` cevabı `ingredientsText`, `ingredients`, `results` ve `traces` alanlarını 1.1'deki
+gibi içerir. `ingredients` alanı gösterilmez.
+
+### Frontend
+
+Değişiklik yalnızca Scan sayfasının sonuç kartındadır.
+
+- **Eşleşmeler:** Her sonucun altında, cevaptaki `matches` sırasıyla gösterilir. Her eşleşme tek satırdır:
+  - `original` ve `english` farklıysa (baştaki/sondaki boşluklar atılmış haliyle, büyük/küçük harf farkı
+    gözetmeden karşılaştırılır): `"Tomatenmark" (tomato paste)`
+  - `english` boşsa veya `original` ile aynıysa yalnızca asıl kelime tırnak içinde yazılır: `"Zucker"`
+  - `reason` gösterilmez.
+  - `matches` boşsa (eşleşmesiz `possible`) sonucun altında ek satır olmaz.
+- **Eser miktar notu:** `traces` içinde boş olmayan en az bir değer varsa, sonuç gruplarının altında küçük ve
+  ikincil renkte tek satır olarak `Note: may contain traces of hazelnut.` yazılır. Birden fazla değer virgül ve
+  boşlukla ayrılır: `Note: may contain traces of hazelnut, soy.` Değerlerin başındaki ve sonundaki boşluklar
+  atılır; boş veya yalnızca boşluk olan değerler yazılmaz. Değer kalmadıysa not görünmez. Not hiçbir sonucu
+  veya özeti değiştirmez.
+- **Okunan metin:** Sonuç gruplarının altında `Text read from the label` başlığı ve altında `ingredientsText`
+  cevaptaki gibi, kısaltılmadan ve değiştirilmeden bir paragrafta gösterilir. Uzun kelimeler ve metin dar
+  ekranda satır içinde kırılır, sayfa yana kaymaz.
+- **Sıra:** özet → `Watch out` / `No match` grupları (her sonuç kendi eşleşmeleriyle) → eser miktar notu →
+  `Text read from the label` ve metin. Boş grupların başlığı 1.1'deki gibi görünmez.
+- Yeni fotoğraf seçilince önceki eşleşmeler, not ve okunan metin hemen kaybolur. Hata veya okunamayan etikette
+  hiçbiri görünmez.
+- Mevcut yazılar, özet, renkler, bekleme ekranı ve hata mesajı değişmez.
+
+**Cevap denetimi:** `status: "ok"` cevabında `ingredientsText` boş olmayan bir metin, `traces` metin dizisi ve
+her sonucun `matches` alanı nesne dizisi olmalıdır; her eşleşmede `original` boş olmayan bir metin, `english`
+bir metindir. Bunlardan biri eksik veya yanlış türdeyse cevabın hiçbir parçası gösterilmez ve 1.1'deki tek hata
+mesajı görünür.
+
+## Ön koşullar ve son koşullar
+
+**Önce:** kullanıcının en az bir trigger'ı var ve bir fotoğraf seçti.
+
+**Başarılı olursa:** her trigger kendi sonucuyla, `found` ve `possible` sonuçları geçerli eşleşmeleriyle
+görünür; eser miktar notu ve okunan metin cevaptaki değerlerle gösterilir.
+
+**Başarısız olursa:** 1.1'deki tek hata mesajı görünür; hiçbir sonuç, eşleşme, not veya okunan metin görünmez.
+
+## Değişmezler
+
+- Gösterilen eşleşme, not ve metin cevapta gelenin aynısıdır; eklenmez, uydurulmaz.
+- Eser miktar notu sonucu değiştirmez, yalnızca gösterilir.
+- `not_found` sonucunda eşleşme satırı görünmez.
+- Fotoğraf, trigger'lar, cevap ve metin konsola yazılmaz; fotoğraf tarayıcıda saklanmaz.
+
+## Hata durumları
+
+- **Okunan metin veya eşleşme alanları bozuk:** cevabın hiçbir parçası gösterilmez, tek hata mesajı görünür.
+- **Okunamayan etiket, backend hatası veya bağlantı hatası:** 1.1'deki gibi tek hata mesajı görünür; yeni
+  alanların hiçbiri görünmez.
+- **`traces` boş veya yalnızca boş değerler içeriyor:** not görünmez, sonuçlar normal gösterilir.
+
+## Kontroller
+
+B1-B51 ve F1-F10 değişmeden geçer.
+
+**Frontend, `frontend/tests/e2e/label-details.spec.ts`** (gerçek sayfa, `/api/check-label` cevabı sahte, telefon
+boyutunda Chromium):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F11 | `Found` sonucunun eşleşmesi | Trigger `tomato`, cevap `found`, eşleşme `Tomatenmark` / `tomato paste` / neden `Made from tomatoes` | `tomato` `Found` sonucunun altında `"Tomatenmark" (tomato paste)` görünür; neden yazısı görünmez |
+| F12 | `Possible` sonucunun genel kelimesi | Trigger `hot pepper`, cevap `possible`, eşleşme `Gewürze` / `spices` | `hot pepper` `Possible` sonucunun altında `"Gewürze" (spices)` görünür |
+| F13 | Bir sonuçta birden fazla eşleşme | Trigger `tomato`, cevap `found`, eşleşmeler sırayla `Tomatenmark` / `tomato paste`, `Tomaten` / `tomatoes` | İki satır aynı sırayla görünür |
+| F14 | İngilizcesi olmayan veya aslıyla aynı eşleşme (2 örnek) | Eşleşme `Zucker` / boş metin; `Zucker` / `zucker` | İkisinde de yalnızca `"Zucker"` görünür, parantez yok |
+| F15 | Eşleşmesiz `possible` | Trigger `hazelnut`, cevap `possible`, `matches: []` | `hazelnut` `Possible` görünür; altında tırnaklı eşleşme satırı yok |
+| F16 | Eser miktar notu sonucu değiştirmez | Trigger `hazelnut`, cevap `not_found`, eşleşme yok, `traces: ["hazelnut"]` | `hazelnut` `Not found` kalır; `Note: may contain traces of hazelnut.` görünür; eşleşme satırı yok |
+| F17 | Birden fazla eser ve boş değerler (2 örnek) | `traces: ["hazelnut", " soy "]`; `["", "  "]` | Sırayla `Note: may contain traces of hazelnut, soy.` görünür; not hiç görünmez |
+| F18 | Okunan metin | `ingredientsText: "Weizenmehl, Tomatenmark, Gewürze, Zucker"` | `Text read from the label` başlığı ve metin aynen görünür |
+| F19 | Bozuk ayrıntı alanları (6 örnek) | Cevapta: `ingredientsText` yok; `ingredientsText: "  "`; `traces` dizi değil; `traces` elemanı metin değil; eşleşme nesne değil; eşleşmede `original` boş veya `english` yok | Hepside 1.1'deki tek hata mesajı görünür; hiçbir sonuç, eşleşme, not veya `Text read from the label` başlığı görünmez |
+| F20 | Yeni fotoğrafta eski ayrıntılar kaybolur | İlk fotoğraf eşleşmeli sonuç, not ve metin gösterir; ikincinin cevabı bekletilir, sonra `502` döner | Beklerken ve sonra eşleşmeler, not ve okunan metin yoktur; sonra hata mesajı ve `Choose another photo` görünür |
+| F21 | Ayrıntıların sırası | `found`, `possible` ve `not_found` sonuçları, bir eser ve okunan metin döner | Yukarıdan aşağıya: özet, `Watch out` sonuçları eşleşmeleriyle, `No match` sonucu, eser notu, `Text read from the label` başlığı ve metin |
+| F22 | Dar ekranda uzun içerik | 320 piksel genişlikte uzun eşleşme, uzun eser ve uzun `ingredientsText` gösteren cevap | Sayfa yana kaymaz (`scrollWidth <= clientWidth`); bütün metinler görünür ve kart içinde kalır |
+
+**Elle** (`frontend/` içinde `npm run dev` açıkken, gerçek Mistral ile):
+
+| # | Yap | Gör |
+|---|---|---|
+| L12 | `tomato` ve `süt` trigger'larıyla "Tomatenmark" ve "Molkenpulver" yazan etiketleri seç | `Found` sonuçlarının altında etiketteki kelime ve İngilizce anlamı görünür; altta okunan metin vardır |
+| L13 | `hot pepper` trigger'ıyla yalnızca "Gewürze" veya "Aroma" yazan etiketi seç | `Possible` sonucunun altında buna neden olan genel kelime görünür |
+| L14 | `hazelnut` trigger'ıyla üzerinde "Kann Spuren von Haselnüssen enthalten" yazan etiketi seç | `hazelnut` `Not found` kalır; altta eser miktar notu ve okunan metin görünür |
+
+## Kurulum (döngüden önce, `implementer`)
+
+Yok. Yeni paket veya ayar eklenmez.
+
+## Döngüde değişebilecek dosyalar
+
+- `frontend/src/components/`
+- `frontend/src/utils/`
+- `frontend/src/pages/Scan.tsx`
+- `progress.md`
+
+## Hâlâ çalışmalı
+
+- B1-B51 ve F1-F10 değişmeden geçer.
+- Sonuç grupları, özet, bekleme ekranı, hata mesajı, fotoğraf hazırlama ve menü değişmez.
+- `npm test`, `npm run build`, `npm run lint` ve `npm run test:e2e` hatasız biter.
+- Search ve ürün detayı sayfaları değişmez.
+- Konsola cevap, tetikleyici veya metin yazılmaz.
+
+## Kapsam dışı
+
+- Eşleşmenin neden yazısını göstermek.
+- Okunan metni elle düzeltmek.
+- Okunamama nedenine göre mesajlar: 1.3. Aynı fotoğrafla tekrar deneme: 1.4. Trigger'sız kullanıcı: 1.5.
+- Telefon kamerası ve yayın: 2.2.
