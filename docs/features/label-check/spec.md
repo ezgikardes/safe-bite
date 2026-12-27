@@ -748,14 +748,18 @@ Issue: #2 · Tasarım: `docs/features/label-check/design.md`
 
 Sonuç kartı, her trigger'ın sonucunun altında cevabın etiketteki hangi kelimeden geldiğini ve bu kelimenin
 İngilizce anlamını gösterir. Kartın altında eser miktar notu ve etiketten okunan içindekiler metni yer alır.
-Backend değişmez.
+Backend'de yalnızca okunan metindeki tablo işaretleri temizlenir.
 
 ## Arayüz
 
 ### Backend
 
-Değişiklik yok. `status: "ok"` cevabı `ingredientsText`, `ingredients`, `results` ve `traces` alanlarını 1.1'deki
+Cevabın biçimi değişmez. `status: "ok"` cevabı `ingredientsText`, `ingredients`, `results` ve `traces` alanlarını 1.1'deki
 gibi içerir. `ingredients` alanı gösterilmez.
+
+OCR metnindeki markdown tablo işaretleri (satır başındaki, sonundaki ve hücre aralarındaki `|`, `| --- |` satırları)
+aramadan önce temizlenir. Hücrelerdeki yazılar değişmez. **Neden:** OCR, dilleri alt alta yazan etiketi tablo sanıyor.
+İşaretler ekrana çıkıyor ve metnin sonundaki `|`, yarım kalmış listenin fark edilmesini engelliyor.
 
 ### Frontend
 
@@ -817,6 +821,13 @@ görünür; eser miktar notu ve okunan metin cevaptaki değerlerle gösterilir.
 
 B1-B51 ve F1-F10 değişmeden geçer.
 
+**Backend, `frontend/tests/mistralLabelReader.test.ts`** (Mistral cevabı sahte):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B52 | OCR metni tablo olarak döndürür | Her dilin ayrı satırda olduğu, `\| --- \|` satırlı bir tablo | Arama modeline giden metinde ve `ingredientsText` içinde `\|` ve `---` yoktur, bütün içindekiler sırasıyla durur |
+| B53 | Tablodaki liste yarım kalmış | Son hücresi virgülle biten bir tablo | `unreadable`, `cut_off`. Arama modeli çağrılmaz |
+
 **Frontend, `frontend/tests/e2e/label-details.spec.ts`** (gerçek sayfa, `/api/check-label` cevabı sahte, telefon
 boyutunda Chromium):
 
@@ -850,6 +861,7 @@ Yok. Yeni paket veya ayar eklenmez.
 
 ## Döngüde değişebilecek dosyalar
 
+- `frontend/server/mistralLabelReader.ts` (yalnızca B52 ve B53 için)
 - `frontend/src/components/`
 - `frontend/src/utils/`
 - `frontend/src/pages/Scan.tsx`
