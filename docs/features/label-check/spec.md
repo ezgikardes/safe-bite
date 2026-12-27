@@ -775,9 +775,10 @@ Değişiklik yalnızca Scan sayfasının sonuç kartındadır.
 - **Okunan metin:** Sonuç gruplarının altında `Text read from the label` başlığı ve altında `ingredientsText`
   cevaptaki gibi, kısaltılmadan ve değiştirilmeden bir paragrafta gösterilir. Uzun kelimeler ve metin dar
   ekranda satır içinde kırılır, sayfa yana kaymaz.
-- **Uzun kelimeler:** eşleşme satırlarında, eser miktar notunda ve okunan metinde satıra sığmayan kelime, tarayıcı
-  heceleyebiliyorsa tireyle bölünür. Metnin kendisi değişmez. Sayfanın dili İngilizce kalır. **Neden:** etiketin dili
-  bilinmiyor, Almanca sayılsa kısa kelimeler de bölünüyor.
+- **Uzun kelimeler:** etiketteki asıl kelimeler ve okunan metin Almanca kurallarıyla, İngilizce anlam ve eser miktar
+  notu İngilizce kurallarıyla tireyle bölünür. En az 12 harfli kelimeler bölünür, tarayıcı bu sınırı desteklemiyorsa
+  kısalar da bölünebilir. Hecelenemeyen kelime tiresiz kırılır. Metnin kendisi değişmez. **Neden Almanca:** etiketlerin
+  çoğu Almanya'dan, İngilizce kurallar büyük harfle başlayan kelimeleri bölmüyor.
 - **Sıra:** özet → `Watch out` / `No match` grupları (her sonuç kendi eşleşmeleriyle) → eser miktar notu →
   `Text read from the label` ve metin. Boş grupların başlığı 1.1'deki gibi görünmez.
 - Yeni fotoğraf seçilince önceki eşleşmeler, not ve okunan metin hemen kaybolur. Hata veya okunamayan etikette
