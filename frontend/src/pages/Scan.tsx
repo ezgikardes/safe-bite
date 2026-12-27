@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, LoaderCircle } from "lucide-react";
-import type { TriggerResult } from "../../server/types";
 import { LabelResults, LabelSummary } from "../components/LabelResults";
 import { useTriggers } from "../hooks/useTriggers";
-import { checkLabel } from "../utils/checkLabel";
+import { checkLabel, type CheckedLabel } from "../utils/checkLabel";
 import { preparePhoto } from "../utils/preparePhoto";
 
 type Check =
   | { state: "idle" }
   | { state: "checking"; photo?: string }
-  | { state: "done"; photo: string; results: TriggerResult[] }
+  | ({ state: "done"; photo: string } & CheckedLabel)
   | { state: "failed"; photo?: string };
 
 export default function Scan() {
@@ -40,7 +39,7 @@ export default function Scan() {
       photo = await preparePhoto(file);
       setCheck({ state: "checking", photo });
       const image = photo.slice(photo.indexOf(",") + 1);
-      setCheck({ state: "done", photo, results: await checkLabel({ image, triggers }) });
+      setCheck({ state: "done", photo, ...(await checkLabel({ image, triggers })) });
     } catch {
       setCheck({ state: "failed", photo });
     }
@@ -106,7 +105,7 @@ export default function Scan() {
             </label>
           </div>
         </div>
-        {check.state === "done" && <LabelResults results={check.results} />}
+        {check.state === "done" && <LabelResults results={check.results} traces={check.traces} ingredientsText={check.ingredientsText} />}
       </section>
 
       {idle && (

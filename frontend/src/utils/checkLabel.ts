@@ -1,9 +1,11 @@
-import type { LabelRequest, TriggerResult, Verdict } from "../../server/types";
+import type { LabelRequest, LabelResult, Match, TriggerResult, Verdict } from "../../server/types";
+
+export type CheckedLabel = Pick<Extract<LabelResult, { status: "ok" }>, "ingredientsText" | "results" | "traces">;
 
 const VERDICTS: Verdict[] = ["found", "possible", "not_found"];
 
 // Throws unless there is a complete, well-formed result, so that a failure is never shown as "not found".
-export async function checkLabel(request: LabelRequest): Promise<TriggerResult[]> {
+export async function checkLabel(request: LabelRequest): Promise<CheckedLabel> {
   const response = await fetch("/api/check-label", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -14,11 +16,17 @@ export async function checkLabel(request: LabelRequest): Promise<TriggerResult[]
   const answer: unknown = await response.json();
   if (!isObject(answer) || answer.status !== "ok") throw new Error("The label was not read");
 
-  const { results } = answer;
+  const { ingredientsText, results, traces } = answer;
   if (!Array.isArray(results) || results.length === 0 || !results.every(isTriggerResult)) {
     throw new Error("The answer has the wrong format");
   }
-  return results;
+  if (!Array.isArray(traces) || !traces.every((trace) => typeof trace === "string")) {
+    throw new Error("The answer has the wrong format");
+  }
+  if (typeof ingredientsText !== "string" || ingredientsText.trim() === "") {
+    throw new Error("The answer has the wrong format");
+  }
+  return { ingredientsText, results, traces };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -30,6 +38,17 @@ function isTriggerResult(value: unknown): value is TriggerResult {
     isObject(value) &&
     typeof value.trigger === "string" &&
     VERDICTS.includes(value.verdict as Verdict) &&
-    Array.isArray(value.matches)
+    Array.isArray(value.matches) &&
+    value.matches.every(isMatch)
+  );
+}
+
+// The reason is not shown, so it is not checked.
+function isMatch(value: unknown): value is Match {
+  return (
+    isObject(value) &&
+    typeof value.original === "string" &&
+    value.original.trim() !== "" &&
+    typeof value.english === "string"
   );
 }

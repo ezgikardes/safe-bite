@@ -1,4 +1,5 @@
-import type { TriggerResult, Verdict } from "../../server/types";
+import type { Match, TriggerResult, Verdict } from "../../server/types";
+import type { CheckedLabel } from "../utils/checkLabel";
 
 const VERDICT_STYLES: Record<Verdict, { label: string; dot: string }> = {
   found: { label: "Found", dot: "bg-red-500" },
@@ -41,12 +42,38 @@ export function LabelSummary({ results }: { results: TriggerResult[] }) {
   );
 }
 
+// Hyphenates long words only; a word that cannot be hyphenated still breaks.
+const WRAP_LONG_WORDS = "wrap-break-word hyphens-auto [hyphenate-limit-chars:12_4_4]";
+
+// The English meaning is left out when it adds nothing to the word on the label.
+function MatchLine({ match }: { match: Match }) {
+  const word = match.original.trim();
+  const meaning = match.english.trim();
+  const same = meaning === "" || meaning.toLowerCase() === word.toLowerCase();
+
+  return (
+    <p className={`${WRAP_LONG_WORDS} text-sm text-text-secondary`}>
+      {/* Labels are mostly German, and English rules do not hyphenate capitalized words. */}
+      "<span lang="de">{word}</span>"{!same && ` (${meaning})`}
+    </p>
+  );
+}
+
+function TracesNote({ traces }: { traces: string[] }) {
+  const names = traces.map((trace) => trace.trim()).filter(Boolean);
+  if (names.length === 0) return null;
+
+  return (
+    <p className={`mt-4 ${WRAP_LONG_WORDS} text-sm text-text-secondary`}>{`Note: may contain traces of ${names.join(", ")}.`}</p>
+  );
+}
+
 const GROUPS: { title: string; verdicts: Verdict[] }[] = [
   { title: "Watch out", verdicts: ["found", "possible"] },
   { title: "No match", verdicts: ["not_found"] },
 ];
 
-export function LabelResults({ results }: { results: TriggerResult[] }) {
+function ResultGroups({ results }: { results: TriggerResult[] }) {
   return GROUPS.map(({ title, verdicts }) => {
     // Ordered by verdict first, then as in the answer.
     const items = verdicts.flatMap((verdict) => results.filter((r) => r.verdict === verdict));
@@ -56,11 +83,13 @@ export function LabelResults({ results }: { results: TriggerResult[] }) {
       <div key={title} className="mt-6 border-t border-border pt-5">
         <h2 className="text-base font-bold text-text">{title}</h2>
         <ul className="divide-y divide-border">
-          {items.map(({ trigger, verdict }) => (
+          {items.map(({ trigger, verdict, matches }) => (
             <li key={trigger} className="flex items-center justify-between gap-4 py-3">
               <div className="min-w-0">
                 <p className="wrap-break-word text-sm font-medium text-text">{trigger}</p>
                 <p className="text-sm text-text-secondary">{VERDICT_STYLES[verdict].label}</p>
+                {verdict !== "not_found" &&
+                  matches.map((match, index) => <MatchLine key={index} match={match} />)}
               </div>
               <Dot verdict={verdict} />
             </li>
@@ -69,4 +98,25 @@ export function LabelResults({ results }: { results: TriggerResult[] }) {
       </div>
     );
   });
+}
+
+function LabelText({ text }: { text: string }) {
+  return (
+    <div className="mt-6 border-t border-border pt-5">
+      <h2 className="text-base font-bold text-text">Text read from the label</h2>
+      <p lang="de" className={`mt-2 ${WRAP_LONG_WORDS} text-sm text-text-secondary`}>
+        {text}
+      </p>
+    </div>
+  );
+}
+
+export function LabelResults({ results, traces, ingredientsText }: CheckedLabel) {
+  return (
+    <>
+      <ResultGroups results={results} />
+      <TracesNote traces={traces} />
+      <LabelText text={ingredientsText} />
+    </>
+  );
 }

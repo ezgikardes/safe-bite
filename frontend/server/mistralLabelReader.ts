@@ -95,6 +95,8 @@ function readPage(answer: OcrAnswer | null): { text: string; confidence: number 
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/^[ \t]*#+[ \t]*/gm, "")
     .replaceAll("**", "")
+    // Table rows start with "|". The separator row goes, the other rows keep only their cells.
+    .replace(/^[ \t]*\|.*$/gm, (row) => (/^[|: \t-]*-[|: \t-]*$/.test(row) ? "" : row.replaceAll("|", " ").trimEnd()))
     .trim();
   return { text, confidence };
 }
