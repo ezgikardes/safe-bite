@@ -775,6 +775,9 @@ Değişiklik yalnızca Scan sayfasının sonuç kartındadır.
 - **Okunan metin:** Sonuç gruplarının altında `Text read from the label` başlığı ve altında `ingredientsText`
   cevaptaki gibi, kısaltılmadan ve değiştirilmeden bir paragrafta gösterilir. Uzun kelimeler ve metin dar
   ekranda satır içinde kırılır, sayfa yana kaymaz.
+- **Uzun kelimeler:** eşleşme satırlarında, eser miktar notunda ve okunan metinde satıra sığmayan kelime, tarayıcı
+  heceleyebiliyorsa tireyle bölünür. Metnin kendisi değişmez. Sayfanın dili İngilizce kalır. **Neden:** etiketin dili
+  bilinmiyor, Almanca sayılsa kısa kelimeler de bölünüyor.
 - **Sıra:** özet → `Watch out` / `No match` grupları (her sonuç kendi eşleşmeleriyle) → eser miktar notu →
   `Text read from the label` ve metin. Boş grupların başlığı 1.1'deki gibi görünmez.
 - Yeni fotoğraf seçilince önceki eşleşmeler, not ve okunan metin hemen kaybolur. Hata veya okunamayan etikette
@@ -838,6 +841,7 @@ boyutunda Chromium):
 | L12 | `tomato` ve `süt` trigger'larıyla "Tomatenmark" ve "Molkenpulver" yazan etiketleri seç | `Found` sonuçlarının altında etiketteki kelime ve İngilizce anlamı görünür; altta okunan metin vardır |
 | L13 | `hot pepper` trigger'ıyla yalnızca "Gewürze" veya "Aroma" yazan etiketi seç | `Possible` sonucunun altında buna neden olan genel kelime görünür |
 | L14 | `hazelnut` trigger'ıyla üzerinde "Kann Spuren von Haselnüssen enthalten" yazan etiketi seç | `hazelnut` `Not found` kalır; altta eser miktar notu ve okunan metin görünür |
+| L15 | Dar ekranda uzun kelimeli bir sonuca bak | Uzun kelime satır sonunda tireyle bölünür, sayfa yana kaymaz |
 
 ## Kurulum (döngüden önce, `implementer`)
 
