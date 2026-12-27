@@ -22,6 +22,10 @@ Hepsi `frontend/tests/e2e/label-details.spec.ts` içinde:
 
 | Tur | Test grubu | Değişiklik | Sonuç |
 |---|---|---|---|
+| 1 | `matches` | `LabelResults.tsx`: `found` ve `possible` sonuçlarının altında eşleşme satırları | Grup geçti (6/6). `test:e2e` 26/39, kalan 13 sonraki grupların. `npm test` 132/132, build ve lint geçti |
+| 2 | `traces note` | `checkLabel.ts` `traces`'i denetleyip `results` ile döndürüyor; `Scan.tsx` durumu genişledi; `LabelResults.tsx` eser miktar notunu gösteriyor | Grup geçti (3/3). `test:e2e` 30/39, kalan 9 sonraki grupların. `npm test` 132/132, build ve lint geçti |
+| 3 | `label text` | `checkLabel.ts` boş olmayan `ingredientsText`'i döndürüyor; `LabelResults.tsx` not altında başlık ve metni gösteriyor; `Scan.tsx` metni iletiyor | Grup geçti (1/1). `test:e2e` 36/39, kalan 3'ü `malformed details` (eşleşme içi denetimi yok). `npm test` 132/132, build ve lint geçti |
+| 4 | `malformed details` | `checkLabel.ts` her eşleşmeyi denetliyor: nesne, `original` boş olmayan metin, `english` metin; `reason` şart değil | Grup geçti (7/7). `test:e2e` 39/39, `npm test` 132/132, build ve lint geçti |
 
 ## Kararlar
 
