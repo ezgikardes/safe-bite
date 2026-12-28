@@ -23,7 +23,7 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | tamamlandı (#8, #9, #10) |
 | 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür | FE | #2 | tamamlandı (#12) |
 | 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | tamamlandı (#13) |
-| 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | |
+| 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | tamamlandı (#14) |
 | 1.5 Trigger'ı olmayan kullanıcıdan önce eklemesi istenir | FE | #5 | |
 | **F2 · Markette kullan** | | | |
 | 2.1 Ziyaretçi ana sayfadan doğrudan etiket kontrolüne geçer | FE | #6 | |
@@ -128,10 +128,10 @@ BE: yok.
 FE: bekleme durumu, hata mesajı ve aynı fotoğrafla tekrar deneme düğmesi.
 
 **Kabul kriterleri**
-- [ ] Kontrol sürerken sürdüğünü görürüm.
-- [ ] Servis cevap vermezse "Couldn't check right now, please try again" görürüm.
-- [ ] Tekrar denediğimde fotoğrafı yeniden seçmem gerekmez.
-- [ ] Testler, build ve lint geçer.
+- [x] Kontrol sürerken sürdüğünü görürüm.
+- [x] Servis cevap vermezse "Couldn't check right now, please try again" görürüm.
+- [x] Tekrar denediğimde fotoğrafı yeniden seçmem gerekmez.
+- [x] Testler, build ve lint geçer.
 
 **Kapsam dışı**
 İnternetsiz kullanım.
