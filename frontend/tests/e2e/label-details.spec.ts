@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page, type Route } from "@playwright/t
 import type { LabelResult, Match, TriggerResult, Verdict } from "../../server/types.js";
 import { makePhoto, type PhotoFile } from "./photos.js";
 
-const NO_RESULT_MESSAGE = "Couldn't check this label. Please try another photo.";
+const RETRY_MESSAGE = "Couldn't check right now, please try again";
 const CHECKING_MESSAGE = "Checking the label…";
 const TEXT_HEADING = "Text read from the label";
 const INGREDIENTS_TEXT = "Weizenmehl, Tomatenmark, Gewürze, Zucker";
@@ -262,8 +262,8 @@ test.describe("malformed details", () => {
 
       // Wait for the check to end in either way, so that a shown result fails here without a timeout.
       await expect(text(page, CHECKING_MESSAGE)).toHaveCount(0);
-      await expect(page.getByText(NO_RESULT_MESSAGE).or(heading(page, "Watch out"))).toBeVisible();
-      await expect(text(page, NO_RESULT_MESSAGE)).toBeVisible();
+      await expect(page.getByText(RETRY_MESSAGE).or(heading(page, "Watch out"))).toBeVisible();
+      await expect(text(page, RETRY_MESSAGE)).toBeVisible();
       await expectNoVerdict(page);
       await expectNoDetails(page);
       await expect(page.getByText(/Tomatenmark|Gewürze|hazelnut/)).toHaveCount(0);
@@ -305,7 +305,7 @@ test.describe("new photo", () => {
 
     release();
 
-    await expect(text(page, NO_RESULT_MESSAGE)).toBeVisible();
+    await expect(text(page, RETRY_MESSAGE)).toBeVisible();
     await expect(text(page, "Choose another photo")).toBeVisible();
     await expectNoVerdict(page);
     await expectNoDetails(page);

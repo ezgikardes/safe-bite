@@ -12,6 +12,7 @@ import {
 } from "./photos.js";
 
 const NO_RESULT_MESSAGE = "Couldn't check this label. Please try another photo.";
+const RETRY_MESSAGE = "Couldn't check right now, please try again";
 const CHECKING_MESSAGE = "Checking the label…";
 const WAIT_MESSAGE = "This usually takes a few seconds.";
 const TIP = "Tip: get close to the label and make sure the whole list is visible.";
@@ -222,7 +223,7 @@ test.describe("choosing a photo", () => {
 });
 
 test.describe("no result", () => {
-  const examples: { name: string; answer: (route: Route) => Promise<void>; screenshot?: string }[] = [
+  const examples: { name: string; answer: (route: Route) => Promise<void>; message?: string; screenshot?: string }[] = [
     {
       name: "the backend answers 400",
       answer: answerWith(
@@ -232,19 +233,22 @@ test.describe("no result", () => {
     },
     {
       name: "the backend answers 502",
+      message: RETRY_MESSAGE,
       answer: answerWith(
         { error: { code: "label_check_failed", message: "Couldn't check right now, please try again" } },
         502,
       ),
       screenshot: "scan-no-result",
     },
-    { name: "there is no connection", answer: (route) => route.abort("failed") },
+    { name: "there is no connection", answer: (route) => route.abort("failed"), message: RETRY_MESSAGE },
     {
       name: "the answer has no results",
+      message: RETRY_MESSAGE,
       answer: answerWith({ status: "ok", ingredientsText: "Zucker", ingredients: [], traces: [] }),
     },
     {
       name: "one of the verdicts is unknown",
+      message: RETRY_MESSAGE,
       answer: answerWith({
         ...okAnswer(),
         results: [result("tomato", "not_found"), { trigger: "caffeine", verdict: "maybe", matches: [] }],
@@ -252,14 +256,14 @@ test.describe("no result", () => {
     },
   ];
 
-  for (const { name, answer, screenshot } of examples) {
+  for (const { name, answer, message = NO_RESULT_MESSAGE, screenshot } of examples) {
     test(`F4 shows only the message when ${name}`, async ({ page }) => {
       const requests = await fakeCheckLabel(page, answer);
       await openScanPage(page, ["tomato", "caffeine"]);
 
       await choosePhoto(page);
 
-      await expect(text(page, NO_RESULT_MESSAGE)).toBeVisible();
+      await expect(text(page, message)).toBeVisible();
       await expectNoVerdict(page);
       await expect(text(page, CHECKING_MESSAGE)).toHaveCount(0);
       await expect(page.locator('input[type="file"]')).toBeEnabled();
@@ -316,7 +320,7 @@ test.describe("second photo", () => {
 
     release();
 
-    await expect(text(page, NO_RESULT_MESSAGE)).toBeVisible();
+    await expect(text(page, RETRY_MESSAGE)).toBeVisible();
     await expect(text(page, "Choose another photo")).toBeVisible();
     await expect(text(page, CHECKING_MESSAGE)).toHaveCount(0);
     await expect(text(page, WAIT_MESSAGE)).toHaveCount(0);
