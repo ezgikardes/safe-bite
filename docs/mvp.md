@@ -22,7 +22,7 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | **F1 · Etiketi kontrol et** | | | |
 | 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | tamamlandı (#8, #9, #10) |
 | 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür | FE | #2 | tamamlandı (#12) |
-| 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | |
+| 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | tamamlandı (#13) |
 | 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | |
 | 1.5 Trigger'ı olmayan kullanıcıdan önce eklemesi istenir | FE | #5 | |
 | **F2 · Markette kullan** | | | |
@@ -105,10 +105,12 @@ BE: yok.
 FE: her neden için ayrı mesaj (bulanık, yarım kalmış, içindekiler görünmüyor) ve başka fotoğraf seçme düğmesi.
 
 **Kabul kriterleri**
-- [ ] Fotoğraf bulanıksa bunu görürüm ve hemen başka bir fotoğraf seçebilirim.
+- [x] Fotoğraf bulanıksa bunu görürüm ve hemen başka bir fotoğraf seçebilirim.
 - [ ] İçindekiler yarım kalmışsa veya görünmüyorsa, mesaj neyin fotoğrafını çekeceğimi söyler.
-- [ ] Hiçbir trigger için sonuç görmem.
-- [ ] Testler, build ve lint geçer.
+      **Bilinen eksik (kullanıcı kabul etti, 2026-12-28):** yarım liste yalnızca metin virgül, tire veya açık parantezle
+      bitiyorsa anlaşılır. Başka yerden kesilen liste sonuç verebilir.
+- [x] Hiçbir trigger için sonuç görmem.
+- [x] Testler, build ve lint geçer.
 
 **Kapsam dışı**
 Fotoğrafı göndermeden önce bulanıklığını ölçmek.
