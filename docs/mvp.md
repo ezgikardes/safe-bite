@@ -21,7 +21,7 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 |---|---|---|---|
 | **F1 · Etiketi kontrol et** | | | |
 | 1.1 Kullanıcı etiket fotoğrafı seçer ve hangi trigger'larının üründe olduğunu görür | BE+FE | #1 | tamamlandı (#8, #9, #10) |
-| 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür | FE | #2 | |
+| 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür | FE | #2 | tamamlandı (#12) |
 | 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | |
 | 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | |
 | 1.5 Trigger'ı olmayan kullanıcıdan önce eklemesi istenir | FE | #5 | |
@@ -82,12 +82,12 @@ BE: yok, cevapta bu alanlar zaten var.
 FE: eşleşen kelime ve İngilizce anlamı, okunan metin, küçük bir not olarak eser miktar uyarısı.
 
 **Kabul kriterleri**
-- [ ] `tomato` bulunduğunda yanında "Tomatenmark" ve "tomato paste" görürüm.
-- [ ] Bir trigger `Possible` ise buna neden olan genel kelimeyi görürüm.
-- [ ] Etiketten okunan içindekiler metnini görürüm.
-- [ ] Etikette "Kann Spuren von Haselnüssen enthalten" yazıyorsa bunu not olarak görürüm, fındık bu yüzden
+- [x] `tomato` bulunduğunda yanında "Tomatenmark" ve "tomato paste" görürüm.
+- [x] Bir trigger `Possible` ise buna neden olan genel kelimeyi görürüm.
+- [x] Etiketten okunan içindekiler metnini görürüm.
+- [x] Etikette "Kann Spuren von Haselnüssen enthalten" yazıyorsa bunu not olarak görürüm, fındık bu yüzden
       `Found` olmaz.
-- [ ] Testler, build ve lint geçer.
+- [x] Testler, build ve lint geçer.
 
 **Kapsam dışı**
 Okunan metni elle düzeltmek.

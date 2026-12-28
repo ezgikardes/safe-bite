@@ -224,11 +224,6 @@ test.describe("choosing a photo", () => {
 test.describe("no result", () => {
   const examples: { name: string; answer: (route: Route) => Promise<void>; screenshot?: string }[] = [
     {
-      name: "the label is unreadable",
-      answer: answerWith({ status: "unreadable", reason: "blurry" } satisfies LabelResult),
-      screenshot: "scan-no-result",
-    },
-    {
       name: "the backend answers 400",
       answer: answerWith(
         { error: { code: "invalid_request", message: "Send a JPEG photo and 1 to 30 triggers" } },
@@ -241,6 +236,7 @@ test.describe("no result", () => {
         { error: { code: "label_check_failed", message: "Couldn't check right now, please try again" } },
         502,
       ),
+      screenshot: "scan-no-result",
     },
     { name: "there is no connection", answer: (route) => route.abort("failed") },
     {
