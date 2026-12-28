@@ -4,8 +4,8 @@ export type UnreadableReason = Extract<LabelResult, { status: "unreadable" }>["r
 
 export const UNREADABLE_MESSAGES: Record<UnreadableReason, { title: string; advice: string }> = {
   blurry: {
-    title: "This photo is too blurry to read",
-    advice: "Hold your phone steady, get close to the ingredients list and take the photo again.",
+    title: "We couldn't read this photo clearly",
+    advice: "Hold your phone steady, get close and make sure the whole ingredients list is in the photo.",
   },
   cut_off: {
     title: "Part of the ingredients list is missing",
