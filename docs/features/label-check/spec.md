@@ -903,17 +903,20 @@ Değişiklik yalnızca Scan sayfasındadır. `unreadable` cevabında özetin yer
 
 | `reason` | Başlık | Öneri |
 |---|---|---|
-| `blurry` | `This photo is too blurry to read` | `Hold your phone steady, get close to the ingredients list and take the photo again.` |
+| `blurry` | `We couldn't read this photo clearly` | `Hold your phone steady, get close and make sure the whole ingredients list is in the photo.` |
 | `cut_off` | `Part of the ingredients list is missing` | `Take a photo that shows the whole list, from the first ingredient to the last.` |
 | `no_ingredients` | `No ingredients list found` | `Take a photo of the ingredients list, often on the back of the pack. Get close so the text is sharp.` |
+
+**Neden `blurry` mesajı "bulanık" demiyor** (2026-12-28, elle denemeden sonra kullanıcı kararı): backend bulanıklığı ölçmez,
+OCR'ın güven puanı 0,8'den düşükse `blurry` der. Net ama kenarı kesik bir fotoğraf da düşük puan alabiliyor.
 
 **Neden `no_ingredients` netlikten de söz ediyor:** fotoğraf hiç okunamayacak kadar bulanıksa OCR boş metin döner,
 backend buna da `no_ingredients` der.
 
 ```
 ┌────────────────────────────────────────┐
-│ [fotoğraf]  This photo is too blurry   │
-│             to read                    │
+│ [fotoğraf]  We couldn't read this      │
+│             photo clearly              │
 │             Hold your phone steady, …  │
 │             [ Choose another photo ]   │
 └────────────────────────────────────────┘
@@ -964,8 +967,8 @@ F23'ün üç örneği de ekran görüntüsü kaydeder.
 
 | # | Yap | Gör |
 |---|---|---|
-| L16 | Bulanık bir etiket fotoğrafı seç, sonra aynı etiketin net fotoğrafını seç | Önce bulanıklık mesajı (çok bulanıksa `No ingredients list found`), sonra sonuçlar |
-| L17 | Listenin sonu kadrajın dışında kalan, son görünen yazısı virgül veya tireyle biten bir fotoğraf seç | `Part of the ingredients list is missing` |
+| L16 | Bulanık bir etiket fotoğrafı seç, sonra aynı etiketin net fotoğrafını seç | Önce `We couldn't read this photo clearly` (çok bulanıksa `No ingredients list found`), sonra sonuçlar |
+| L17 | Listenin sonu kadrajın dışında kalan, son görünen yazısı virgül veya tireyle biten bir fotoğraf seç | `Part of the ingredients list is missing`. OCR puanı düşükse `We couldn't read this photo clearly` |
 | L18 | Üzerinde içindekiler listesi olmayan bir fotoğraf seç, örneğin paketin ön yüzü | `No ingredients list found` |
 
 **Bilinen eksik:** backend yarım listeyi yalnızca metin virgül, tire veya açık parantezle bitiyorsa anlar. Başka yerden
