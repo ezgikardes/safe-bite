@@ -992,3 +992,136 @@ Otomatik testler ücretsizdir. Elle deneme için en fazla 10 fotoğraf, **en faz
 - Fotoğrafı göndermeden önce bulanıklığını ölçmek.
 - Backend'in okunamama kurallarını değiştirmek.
 - Bağlantı ve servis hataları, aynı fotoğrafla tekrar deneme: 1.4. Telefon kamerasını açan düğme: 2.2.
+
+# Story 1.4: Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener
+
+Issue: #4 · Tasarım: `docs/features/label-check/design.md`
+
+Bağlantı veya servis yüzünden kontrol yapılamazsa kullanıcı bunu görür ve aynı fotoğrafla tek dokunuşta tekrar dener.
+Bugün bu durumda başka fotoğraf seçmesi isteniyor, oysa sorun fotoğrafta değil.
+
+## Arayüz
+
+### Backend
+
+Değişiklik yok.
+
+### Frontend
+
+Değişiklik yalnızca Scan sayfasındadır. Hatalar ikiye ayrılır:
+
+| Ne oldu | Mesaj | Düğmeler |
+|---|---|---|
+| Tekrar denemek işe yarayabilir: bağlantı yok, 45 saniyede cevap gelmedi, `400` ve `413` dışında bir hata kodu, biçimi bozuk cevap | `Couldn't check right now, please try again` | `Try again` (dolu düğme), `Choose another photo` (link görünümünde) |
+| Aynı fotoğraf yine başarısız olur: dosya açılamadı, `400`, `413`, `unreadable` ama nedeni tanınmıyor | 1.1'deki genel mesaj: `Couldn't check this label. Please try another photo.` | `Choose another photo` (bugünkü gibi) |
+
+**Neden bozuk cevap birinci satırda:** market Wi-Fi'ı bağlantıyı kesip kendi giriş sayfasını `200` ile dönebilir. Sorun
+fotoğrafta değildir.
+
+```
+┌────────────────────────────────────────┐
+│ [fotoğraf]  Couldn't check right now,  │
+│             please try again           │
+│             [ Try again ]              │
+│             Choose another photo       │
+└────────────────────────────────────────┘
+```
+
+- **`Try again`**, ekrandaki fotoğrafı ve trigger'ları yeniden gönderir. Fotoğraf yeniden seçilmez ve yeniden hazırlanmaz.
+  İstenildiği kadar denenebilir.
+- **Kendiliğinden tekrar denenmez.** **Neden:** her deneme ücretli bir çağrı olabilir.
+- **Bekleme ekranı** bugünkü gibi başlar, tekrar denemede de aynıdır. 10 saniye sonra ikinci satır değişir:
+  `This usually takes a few seconds.` yerine `Still working. A slow connection can take longer.` **Neden:** cevap
+  genellikle 3-9 saniyede gelir, daha uzun sürünce sayfa donmuş gibi görünmemeli.
+- **45 saniye sınırı** tarayıcıdadır ve isteğin gönderilmesiyle başlar, sonra istek iptal edilir. **Neden:** backend'in
+  30 saniyelik sınırı, bağlantı koparsa tarayıcıya ulaşmaz. Aradaki 15 saniye, yavaş bağlantıda fotoğrafın gitmesi içindir.
+- Mesaj ekran okuyucuya önceki mesajlar gibi duyurulur. Klavyeyle tekrar denenince odak kaybolmaz: kontrol bitince
+  `Try again` görünüyorsa oraya, görünmüyorsa `Choose another photo`'ya gelir.
+
+## Akış
+
+```mermaid
+flowchart TD
+    A["A · <b>Tarayıcı</b><br/>fotoğrafı gönderir, bekleme ekranını gösterir"]
+    B["B · <b>Backend</b><br/>etiketi kontrol eder"]
+    C["C · <b>Tarayıcı</b><br/>sonucu veya okunamama nedenini gösterir"]
+    D["D · <b>Tarayıcı</b><br/>hata ve Try again gösterir"]
+    E["E · <b>Tarayıcı</b><br/>başka fotoğraf ister"]
+    A --> B
+    B -->|"sonuç veya bilinen neden"| C
+    B -->|"400, 413, tanınmayan neden"| E
+    B -->|"başka hata veya bozuk cevap"| D
+    A -->|"bağlantı yok veya 45 saniye doldu"| D
+    D -->|"Try again: aynı fotoğraf"| A
+```
+
+## Ön koşullar ve son koşullar
+
+**Önce:** kullanıcı bir fotoğraf seçti ve kontrol başarısız oldu.
+
+**Tekrar deneme başarılı olursa:** ekran, ilk denemede başarılı olmuş gibi görünür.
+
+**Yine başarısız olursa:** hatanın mesajı görünür, fotoğraf kalır, hiçbir trigger için sonuç görünmez.
+
+## Değişmezler
+
+- Hata hiçbir zaman `Not found` veya `No triggers found` olarak görünmez.
+- Aynı anda en fazla bir kontrol sürer. Kontrol sürerken `Try again` ve `Choose another photo` görünmez.
+- İptal edilen isteğin geç gelen cevabı hiçbir zaman gösterilmez.
+- Fotoğraf, trigger'lar ve cevap konsola yazılmaz, fotoğraf tarayıcıda saklanmaz. Sayfadan çıkınca fotoğraf kaybolur.
+
+## Hata durumları
+
+Yukarıdaki tabloda. Hiç trigger yoksa veya bir trigger geçersizse backend `400` döner ve genel mesaj görünür,
+doğru yönlendirme 1.5'te.
+
+## Kontroller
+
+B1-B53 ve F1-F26 geçer. **Onaylanmış testlerde tek değişiklik, beklenen mesajdır:** aşağıdakiler genel mesaj yerine
+`Couldn't check right now, please try again` bekler.
+
+- F4: `400` dışındaki dört örnek (`502`, bağlantı hatası, eksik `results`, tanınmayan `verdict`). `400` genel mesajda kalır.
+- F5 ve F20: ikinci fotoğrafın `502` cevabı.
+- F19: yedi örneğin hepsi.
+
+**Frontend, `frontend/tests/e2e/retry.spec.ts`** (gerçek sayfa, `/api/check-label` cevabı sahte, telefon boyutunda
+Chromium; süreler Playwright'ın sahte saatiyle ilerletilir, test gerçekten beklemez):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F27 | Tekrar denenebilen hata (4 örnek) | Cevap sırayla `502`; `504`; bağlantı hatası; JSON yerine HTML dönen `200` | Yeni mesaj, fotoğraf, `Try again` ve `Choose another photo` görünür. Genel mesaj ve hiçbir sonuç görünmez. Kendiliğinden ikinci istek gitmez |
+| F28 | Tekrar denemenin işe yaramadığı hata (4 örnek) | Cevap `400`; `413`; tanınmayan nedenli `unreadable`; fotoğraf olmayan bir dosya seçilir | Genel mesaj ve `Choose another photo` görünür, `Try again` ve yeni mesaj görünmez |
+| F29 | Tekrar deneme başarılı | İlk cevap `502`. `Try again`'e basılır, ikinci cevap bekletilir, sonra `tomato` için `found` döner | Beklerken `Checking the label…` ve fotoğraf görünür; hata mesajı, `Try again` ve `Choose another photo` görünmez. Sonra `tomato` `Found` görünür. İki istekteki fotoğraf ve trigger'lar aynıdır |
+| F30 | Tekrar deneme de başarısız | İki cevap da `502`, üçüncüsü `found`. `Try again`'e iki kez basılır | İkinci hatadan sonra mesaj ve `Try again` yeniden görünür, üçüncü denemede sonuç görünür |
+| F31 | Uzun bekleme | Cevap bekletilir, saat önce 9, sonra toplam 11 saniyeye ilerletilir | 9'da `This usually takes a few seconds.`, 11'de yalnızca `Still working. A slow connection can take longer.` görünür. `Checking the label…` ikisinde de görünür |
+| F32 | Cevap hiç gelmez | Cevap bekletilir, saat önce 44, sonra toplam 46 saniyeye ilerletilir. Ardından bekletilen `found` cevabı bırakılır | 44'te kontrol sürer. 46'da yeni mesaj ve `Try again` görünür. Geç cevaptan sonra da ekran değişmez |
+| F33 | Hatadan sonra başka fotoğraf | İlk cevap `502`. Başka fotoğraf seçilir, cevap `found` | İkinci istekte yeni fotoğraf vardır, sonuç görünür, hata mesajı ve `Try again` görünmez |
+| F34 | Klavye (2 örnek) | İlk cevap `502`. `Try again` klavyeyle çalıştırılır, ikinci cevap sırayla `502`; `found` | Odak sırayla `Try again`'de; fotoğraf seçme alanında |
+| F35 | Dar ekran | 320 piksel genişlikte `502` | Sayfa yana kaymaz, mesaj ve iki düğme kart içinde kalır |
+
+F27 (`502`) ve F31 (11 saniye) ekran görüntüsü kaydeder.
+
+**Elle** (`frontend/` içinde `npm run dev` açıkken, gerçek Mistral ile):
+
+| # | Yap | Gör |
+|---|---|---|
+| L19 | Tarayıcının geliştirici araçlarında Network'ü `Offline` yap, bir etiket fotoğrafı seç. Sonra `Offline`'ı kapatıp `Try again`'e bas | Önce `Couldn't check right now, please try again`, sonra fotoğrafı yeniden seçmeden sonuçlar |
+
+## Gerçek çağrılar ve ücret
+
+Otomatik testler ücretsizdir. Elle deneme için en fazla 5 kontrol, **en fazla yaklaşık 2 sent**. Yeni paket yoktur.
+
+## Döngüde değişebilecek dosyalar
+
+`frontend/src/pages/Scan.tsx`, `frontend/src/components/`, `frontend/src/utils/`, `progress.md`.
+
+## Hâlâ çalışmalı
+
+- İlk ekran, sonuç kartı ve okunamayan etiket mesajları değişmez: F1-F3, F6-F18, F21-F26.
+- `npm test`, `npm run build`, `npm run lint` ve `npm run test:e2e` hatasız biter.
+
+## Kapsam dışı
+
+- İnternetsiz kullanım, bağlantı gelince kendiliğinden tekrar deneme.
+- Süren kontrolü iptal etme düğmesi.
+- Trigger'sız veya geçersiz trigger'lı kullanıcıya doğru mesaj: 1.5. Çok fazla istek sınırı ve mesajı: 2.2.
