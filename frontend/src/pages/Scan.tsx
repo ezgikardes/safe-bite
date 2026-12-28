@@ -8,10 +8,12 @@ import { UNREADABLE_MESSAGES, type UnreadableReason } from "../utils/unreadableM
 
 type Check =
   | { state: "idle" }
-  | { state: "checking"; photo?: string }
+  | { state: "checking"; photo?: string; slow?: boolean }
   | ({ state: "done"; photo: string } & CheckedLabel)
   | { state: "unreadable"; photo: string; reason: UnreadableReason }
-  | { state: "failed"; photo?: string };
+  // "failed": the same photo would fail again. "retry": sending it again may work.
+  | { state: "failed"; photo?: string }
+  | { state: "retry"; photo: string };
 
 export default function Scan() {
   const { triggers } = useTriggers();
@@ -22,12 +24,17 @@ export default function Scan() {
   // Choosing a photo is the only thing to do on these screens, so it gets the filled button.
   const filled = idle || check.state === "unreadable";
   const input = useRef<HTMLInputElement>(null);
+  const retryButton = useRef<HTMLButtonElement>(null);
   const hadFocus = useRef(false);
+  const request = useRef<AbortController>(null);
 
-  // The input loses keyboard focus while it is disabled, so give it back afterwards.
+  // Leaving the page cancels the running check, which also stops its timers.
+  useEffect(() => () => request.current?.abort(), []);
+
+  // Keyboard focus is lost while a check runs (the input is disabled, "Try again" is gone), so give it back afterwards.
   useEffect(() => {
     if (!checking && hadFocus.current && document.activeElement === document.body) {
-      input.current?.focus({ preventScroll: true });
+      (retryButton.current ?? input.current)?.focus({ preventScroll: true });
     }
   }, [checking]);
 
@@ -38,15 +45,36 @@ export default function Scan() {
 
     hadFocus.current = document.activeElement === event.target;
     setCheck({ state: "checking" });
-    let photo: string | undefined;
+    let photo: string;
     try {
       photo = await preparePhoto(file);
-      setCheck({ state: "checking", photo });
-      const image = photo.slice(photo.indexOf(",") + 1);
-      const answer = await checkLabel({ image, triggers });
-      setCheck("reason" in answer ? { state: "unreadable", photo, ...answer } : { state: "done", photo, ...answer });
     } catch {
-      setCheck({ state: "failed", photo });
+      setCheck({ state: "failed" });
+      return;
+    }
+    if (!input.current) return; // the page was left while the photo was being prepared
+    await send(photo);
+  }
+
+  // Every attempt goes through here, the first one and each retry.
+  async function send(photo: string) {
+    setCheck({ state: "checking", photo });
+    const controller = new AbortController();
+    request.current = controller;
+    const slowTimer = setTimeout(() => setCheck({ state: "checking", photo, slow: true }), 10_000);
+    // The backend has its own limit, but that never reaches the browser if the connection drops.
+    const limitTimer = setTimeout(() => controller.abort(), 45_000);
+    try {
+      const image = photo.slice(photo.indexOf(",") + 1);
+      const answer = await checkLabel({ image, triggers }, controller.signal);
+      if (!answer) setCheck({ state: "failed", photo });
+      else if ("reason" in answer) setCheck({ state: "unreadable", photo, ...answer });
+      else setCheck({ state: "done", photo, ...answer });
+    } catch {
+      setCheck({ state: "retry", photo });
+    } finally {
+      clearTimeout(slowTimer);
+      clearTimeout(limitTimer);
     }
   }
 
@@ -82,7 +110,11 @@ export default function Scan() {
                   />
                   <div>
                     <p className="text-sm font-medium text-text">Checking the label…</p>
-                    <p className="text-sm text-text-secondary">This usually takes a few seconds.</p>
+                    <p className="text-sm text-text-secondary">
+                      {check.slow
+                        ? "Still working. A slow connection can take longer."
+                        : "This usually takes a few seconds."}
+                    </p>
                   </div>
                 </div>
               )}
@@ -96,7 +128,22 @@ export default function Scan() {
               {check.state === "failed" && (
                 <p className="text-sm font-medium text-text">Couldn't check this label. Please try another photo.</p>
               )}
+              {check.state === "retry" && (
+                <p className="text-sm font-medium text-text">Couldn't check right now, please try again</p>
+              )}
             </div>
+            {check.state === "retry" && (
+              <button
+                ref={retryButton}
+                type="button"
+                onClick={(event) => {
+                  hadFocus.current = document.activeElement === event.currentTarget;
+                  send(check.photo);
+                }}
+                className="mt-1 cursor-pointer rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                Try again
+              </button>
+            )}
             <label
               className={`cursor-pointer rounded-xl text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${
                 filled

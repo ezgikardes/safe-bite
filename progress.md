@@ -20,6 +20,8 @@ Hepsi `frontend/tests/e2e/retry.spec.ts` içinde. Mesajı değişen F4, F5, F19 
 
 | Tur | Test grubu | Değişiklik | Sonuç |
 |---|---|---|---|
+| 1 | `messages` | `checkLabel` `400`, `413` ve tanınmayan nedende `null` döner; `Scan`'e yeni mesaj ve `Try again` (tek `send` yolu, odak) | `npm test` 134/134, build ve lint geçti, e2e 59/61. `messages`, `try again`, `layout` geçer; `slow answer` (F31, F32) kalır |
+| 2 | `slow answer` | `send` içinde her denemeye 10 saniye (ikinci satır) ve 45 saniye (`AbortController`) sayacı; `checkLabel` sinyali `fetch`'e verir; sayfadan çıkınca istek iptal edilir | `npm test` 134/134, build ve lint geçti, e2e 61/61 |
 
 ## Kararlar
 
@@ -29,3 +31,8 @@ Hepsi `frontend/tests/e2e/retry.spec.ts` içinde. Mesajı değişen F4, F5, F19 
 - **10 saniye:** 45 saniye gibi, isteğin gönderilmesiyle başlar.
 - **Tekrar denemede sayaçlar:** spec bekleme ekranının aynı olmasını ister ama bunu ölçen satır yok. Son kontrolde kod
   okunarak bakılır.
+- **Hata ayrımı:** `checkLabel` aynı fotoğrafın yine başarısız olacağı durumda `null` döner, tekrar denemeye değer durumda hata
+  fırlatır.
+- **Sayaçların yeri:** ikisi de `send` içinde `setTimeout` ile kurulur ve deneme bitince temizlenir, böylece her deneme
+  sıfırdan başlar ve eski sayaç yeni ekrana dokunamaz.
+- **Sayfadan çıkınca:** süren istek iptal edilir. Fotoğraf hazırlanırken çıkılırsa istek hiç gönderilmez.
