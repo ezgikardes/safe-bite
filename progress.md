@@ -19,9 +19,13 @@ Hepsi `frontend/tests/e2e/unreadable.spec.ts` içinde:
 
 | Tur | Test grubu | Değişiklik | Sonuç |
 |---|---|---|---|
+| 1 | `reasons` | `utils/unreadableMessages.ts` eklendi; `checkLabel` bilinen nedeni döndürür; Scan başlık, öneri ve dolu düğme gösterir | Geçti. `npm test` 134/134, build ve lint temiz, ekran testleri 45/45 (`new photo` ve `layout` da geçti) |
+| 2 | görünüm düzeltmesi | Okunamayan etikette düğmede simge yok, `px-4`, üstünde `mt-1`: 390 pikselde tek satır | Geçti. `npm test` 134/134, build ve lint temiz, ekran testleri 45/45 |
 
 ## Kararlar
 
 - **Port:** 5174 başka bir süreçte dolu olduğu için ekran testleri aynı ayarlarla 5187'de çalışır (geçici, git'e girmeyen
   ayar dosyası).
 - **F24:** genel mesaj bugün de göründüğü için bu testler kod yazılmadan da geçer.
+- **Dolu düğme:** okunamayan etikette ilk ekrandaki düğmenin dolgusu ve rengi kullanılır, ama kamera simgesi yalnızca ilk
+  ekrandadır ve yatay iç boşluk daha küçüktür (`px-4`), böylece 390 pikselde yazı tek satırda durur.
