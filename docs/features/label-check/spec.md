@@ -881,3 +881,111 @@ Yok. Yeni paket veya ayar eklenmez.
 - Okunan metni elle düzeltmek.
 - Okunamama nedenine göre mesajlar: 1.3. Aynı fotoğrafla tekrar deneme: 1.4. Trigger'sız kullanıcı: 1.5.
 - Telefon kamerası ve yayın: 2.2.
+
+---
+
+# Story 1.3: Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir
+
+Issue: #3 · Tasarım: `docs/features/label-check/design.md`
+
+Etiket okunamadığında kullanıcı nedenini ve neyin fotoğrafını çekeceğini görür, hemen başka bir fotoğraf seçer.
+Bugün üç nedende de aynı genel mesaj görünüyor.
+
+## Arayüz
+
+### Backend
+
+Değişiklik yok. Cevap zaten nedeni içerir: `{ "status": "unreadable", "reason": "blurry" | "cut_off" | "no_ingredients" }`.
+
+### Frontend
+
+Değişiklik yalnızca Scan sayfasındadır. `unreadable` cevabında özetin yerinde bir başlık ve bir öneri görünür:
+
+| `reason` | Başlık | Öneri |
+|---|---|---|
+| `blurry` | `This photo is too blurry to read` | `Hold your phone steady, get close to the ingredients list and take the photo again.` |
+| `cut_off` | `Part of the ingredients list is missing` | `Take a photo that shows the whole list, from the first ingredient to the last.` |
+| `no_ingredients` | `No ingredients list found` | `Take a photo of the ingredients list, often on the back of the pack. Get close so the text is sharp.` |
+
+**Neden `no_ingredients` netlikten de söz ediyor:** fotoğraf hiç okunamayacak kadar bulanıksa OCR boş metin döner,
+backend buna da `no_ingredients` der.
+
+```
+┌────────────────────────────────────────┐
+│ [fotoğraf]  This photo is too blurry   │
+│             to read                    │
+│             Hold your phone steady, …  │
+│             [ Choose another photo ]   │
+└────────────────────────────────────────┘
+```
+
+- `Choose another photo` bu üç durumda link gibi değil, ilk ekrandaki `Choose photo` gibi dolu düğme olarak görünür.
+  **Neden:** burada yapılacak tek iş odur. Sonuç ekranında ve genel mesajda görünüşü değişmez.
+- Seçilen fotoğraf görünmeye devam eder. **Neden:** kullanıcı sorunu kendisi de görür.
+- Mesaj ekran okuyucuya 1.1'deki mesaj gibi duyurulur.
+- `reason` yoksa veya tanınmıyorsa 1.1'deki genel mesaj görünür:
+  `Couldn't check this label. Please try another photo.`
+- Diğer bütün hatalarda genel mesaj kalır, onları 1.4 değiştirir.
+
+## Ön koşullar ve son koşullar
+
+**Önce:** kullanıcı bir fotoğraf seçti ve backend `unreadable` döndü.
+
+**Sonra:** nedene ait başlık ve öneri görünür, kullanıcı yeni fotoğraf seçebilir. Hiçbir trigger için sonuç görünmez.
+
+## Değişmezler
+
+- Okunamayan etikette sonuç, özet, grup başlığı, eşleşme, eser miktar notu veya okunan metin görünmez.
+- Yeni fotoğraf seçilince önceki mesaj hemen kaybolur.
+- Fotoğraf, trigger'lar ve cevap konsola yazılmaz.
+
+## Hata durumları
+
+- **`reason` eksik veya tanınmıyor:** genel mesaj görünür.
+
+## Kontroller
+
+B1-B53 ve F1-F22 geçer. **Onaylanmış testlerde tek değişiklik F4'tedir:** `unreadable` örneği oradan çıkar, çünkü artık
+genel mesajı göstermez, yerini F23 alır. F4'te 5 örnek kalır, ekran görüntüsünü `502` örneği kaydeder.
+
+**Frontend, `frontend/tests/e2e/unreadable.spec.ts`** (gerçek sayfa, `/api/check-label` cevabı sahte, telefon
+boyutunda Chromium):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F23 | Nedene göre mesaj (3 örnek) | Cevap `unreadable`; `reason` sırayla `blurry`, `cut_off`, `no_ingredients` | Tablodaki başlık ve öneri aynen görünür, diğer nedenlerin yazıları ve genel mesaj görünmez. Hiçbir sonuç, özet, grup başlığı veya okunan metin yok. Fotoğraf görünür, `Choose another photo` görünür ve fotoğraf seçilebilir |
+| F24 | Tanınmayan neden (2 örnek) | Cevap `unreadable`; `reason` yok; `reason: "too_dark"` | Genel mesaj görünür, üç başlıktan hiçbiri ve hiçbir sonuç görünmez |
+| F25 | Yeniden çekme | İlk cevap `unreadable` / `blurry`. İkinci fotoğrafın cevabı bekletilir, sonra `tomato` için `found` döner | Beklerken başlık ve öneri görünmez, `Checking the label…` görünür. Sonra `tomato` `Found` görünür, eski mesaj görünmez |
+| F26 | Dar ekran | 320 piksel genişlikte `no_ingredients` cevabı | Sayfa yana kaymaz, başlık, öneri ve düğme kart içinde kalır |
+
+F23'ün üç örneği de ekran görüntüsü kaydeder.
+
+**Elle** (`frontend/` içinde `npm run dev` açıkken, gerçek Mistral ile):
+
+| # | Yap | Gör |
+|---|---|---|
+| L16 | Bulanık bir etiket fotoğrafı seç, sonra aynı etiketin net fotoğrafını seç | Önce bulanıklık mesajı (çok bulanıksa `No ingredients list found`), sonra sonuçlar |
+| L17 | Listenin sonu kadrajın dışında kalan, son görünen yazısı virgül veya tireyle biten bir fotoğraf seç | `Part of the ingredients list is missing` |
+| L18 | Üzerinde içindekiler listesi olmayan bir fotoğraf seç, örneğin paketin ön yüzü | `No ingredients list found` |
+
+**Bilinen eksik:** backend yarım listeyi yalnızca metin virgül, tire veya açık parantezle bitiyorsa anlar. Başka yerden
+kesilen liste sonuç verebilir. Bu story bunu değiştirmez.
+
+## Gerçek çağrılar ve ücret
+
+Otomatik testler ücretsizdir. Elle deneme için en fazla 10 fotoğraf, **en fazla yaklaşık 3 sent**.
+
+## Döngüde değişebilecek dosyalar
+
+`frontend/src/pages/Scan.tsx`, `frontend/src/components/`, `frontend/src/utils/`, `progress.md`.
+
+## Hâlâ çalışmalı
+
+- İlk ekran, bekleme ekranı, sonuç kartı ve diğer hatalardaki genel mesaj değişmez: F1-F22.
+- `npm test`, `npm run build`, `npm run lint` ve `npm run test:e2e` hatasız biter.
+
+## Kapsam dışı
+
+- Fotoğrafı göndermeden önce bulanıklığını ölçmek.
+- Backend'in okunamama kurallarını değiştirmek.
+- Bağlantı ve servis hataları, aynı fotoğrafla tekrar deneme: 1.4. Telefon kamerasını açan düğme: 2.2.
