@@ -32,3 +32,6 @@ Hepsi `frontend/tests/e2e/triggers.spec.ts` içinde.
 - **Testi olmayan üç nokta** son kontrolde koda bakılarak doğrulanır: tekrar kuralının `normalizeText` ile aynı olması,
   kuralların sırası, harf kuralının bütün alfabeleri kabul etmesi (`çğş`).
 - **Dar ekranda `Add trigger`:** yazı alanı okunur kalsın diye 320 pikselde düğme alt satıra geçer.
+- **`reviewer`'ın "Düzeltilmeli" bulgusu düzeltilmedi:** büyük harfli trigger eski ürün sayfalarında (`getSafetyLevel.ts`,
+  `ProductDetail.tsx`) eşleşmiyor. Hata eskiden vardı, `ProductDetail.tsx` izinli dosyalar dışında ve bu sayfalar 2.1'de
+  siliniyor. Pull request'e yazıldı, kararı kullanıcı verir.
