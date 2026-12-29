@@ -148,8 +148,8 @@ Trigger yoksa karşılaştırılacak bir şey de yok.
 BE: yok.
 FE:
 - Scan sayfası önce trigger listesine bakar.
-- My Triggers, backend'in reddettiği trigger'ları kabul etmez: 50 karakterden uzun, 30'dan fazla veya yalnızca
-  noktalama. Bugün böyle bir trigger varken her kontrol hata mesajıyla biter.
+- My Triggers, kontrolde kullanılamayacak trigger'ları kabul etmez: 50 karakterden uzun, 30'dan fazla veya yalnızca
+  noktalama. Bugün ilk ikisi her kontrolü hata mesajıyla bitirir, noktalamanın sonucu ise anlamsızdır.
 - My Triggers dar telefonda (320 piksel) yana kaymaz.
 
 **Kabul kriterleri**

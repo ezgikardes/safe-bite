@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, LoaderCircle } from "lucide-react";
+import { Link } from "react-router-dom";
 import { LabelResults, LabelSummary } from "../components/LabelResults";
 import { useTriggers } from "../hooks/useTriggers";
 import { checkLabel, type CheckedLabel } from "../utils/checkLabel";
@@ -76,6 +77,23 @@ export default function Scan() {
       clearTimeout(slowTimer);
       clearTimeout(limitTimer);
     }
+  }
+
+  if (triggers.length === 0) {
+    return (
+      <div className="max-w-md space-y-5">
+        <h1 className="text-xl font-bold text-text">Check a label</h1>
+        <section className="rounded-2xl border border-border bg-surface p-5 shadow-card">
+          <h2 className="text-sm font-medium text-text">Add your triggers first</h2>
+          <p className="text-sm text-text-secondary">We compare the label with the ingredients you want to avoid.</p>
+          <Link
+            to="/my-triggers"
+            className="mt-3 inline-block rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            Go to My Triggers
+          </Link>
+        </section>
+      </div>
+    );
   }
 
   return (

@@ -1125,3 +1125,111 @@ Otomatik testler ücretsizdir. Elle deneme için en fazla 5 kontrol, **en fazla 
 - İnternetsiz kullanım, bağlantı gelince kendiliğinden tekrar deneme.
 - Süren kontrolü iptal etme düğmesi.
 - Trigger'sız veya geçersiz trigger'lı kullanıcıya doğru mesaj: 1.5. Çok fazla istek sınırı ve mesajı: 2.2.
+
+---
+
+# Story 1.5: Trigger'ı olmayan kullanıcıdan önce eklemesi istenir
+
+Issue: #5 · Tasarım: `docs/features/label-check/design.md`
+
+Hiç trigger'ı olmayan kullanıcı Scan sayfasında fotoğraf seçme düğmesi yerine My Triggers'a giden bir düğme görür.
+My Triggers da kontrolde işe yaramayacak trigger'ı eklemez ve nedenini söyler.
+
+## Arayüz
+
+### Backend
+
+Değişiklik yok.
+
+### Frontend
+
+**Scan sayfası, trigger yokken:** başlık kalır. Fotoğraf düğmesi, açıklama ve ipucu görünmez, yerlerine şu kart gelir:
+
+```
+Check a label
+┌────────────────────────────────────────┐
+│ Add your triggers first                │
+│ We compare the label with the          │
+│ ingredients you want to avoid.         │
+│ [ Go to My Triggers ]                  │
+└────────────────────────────────────────┘
+```
+
+`Go to My Triggers`, `/my-triggers` adresine giden bir linktir. En az bir trigger varsa sayfa bugünkü gibidir.
+
+**My Triggers sayfası:** `Add trigger`'a basılınca aşağıdaki kurallara yukarıdan aşağı bakılır, ilk uyan kuralın mesajı
+bugünkü hata satırında görünür. Trigger eklenmez, yazılan metin alanda kalır.
+
+| Kural | Mesaj |
+|---|---|
+| Boş veya yalnızca boşluk | `Please enter a trigger ingredient.` (bugünkü mesaj) |
+| Hiç harf veya rakam yok (`!!!`) | `A trigger needs at least one letter or number.` |
+| Baştaki ve sondaki boşluklar silinince 50 karakterden uzun | `Keep it to 50 characters or fewer.` |
+| Listede zaten var, büyük/küçük harf farkı sayılmaz | `You've already added this trigger.` (bugünkü mesaj) |
+| Listede 30 trigger var | `You can have up to 30 triggers. Remove one to add another.` |
+
+- Trigger, başındaki ve sonundaki boşluk silinerek kaydedilir. Büyük/küçük harf yazıldığı gibi kalır.
+- **Neden harf veya rakam şart:** backend `!!!`'ı kabul eder, ama etikette aranacak bir kelime olmadığı için sonucu
+  anlamsızdır. 1.1c'deki "backend yalnızca noktalamayı kabul etmiyor" notu yanlıştı.
+- **Neden büyük/küçük harf farkı sayılmaz:** backend `Tomato` ile `tomato`'yu tek trigger sayar, listede iki,
+  sonuçta bir tane görünürdü. Karşılaştırma backend'deki `normalizeText` ile aynı sonucu verir.
+- **Dar ekran:** sayfa 320 pikselde yana kaymaz. Uzun trigger kendi kutusunun içinde alt satıra geçer.
+  **Neden:** bugün boş sayfa 320'de 344 piksel genişliğinde, 50 harflik tek bir kelime ise 390'da bile taşıyor.
+
+## Ön koşullar ve son koşullar
+
+**Trigger eklenince:** listede görünür, tarayıcıda saklanır ve alan boşalır. Scan sayfasında fotoğraf seçilebilir.
+
+**Trigger reddedilince:** liste ve saklanan veri değişmez.
+
+**Son trigger silinince:** Scan sayfası yeniden trigger eklenmesini ister.
+
+## Değişmezler
+
+- Trigger yokken `/api/check-label`'a istek gitmez.
+- My Triggers'tan eklenen hiçbir trigger, backend'in isteği `400` ile reddetmesine neden olmaz.
+
+## Kontroller
+
+B1-B53 ve F1-F35 değişmeden geçer.
+
+**Frontend, `frontend/tests/e2e/triggers.spec.ts`** (gerçek sayfa, `/api/check-label` cevabı sahte, telefon boyutunda
+Chromium):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F36 | Trigger yok | Scan sayfası açılır | `Add your triggers first` ve `Go to My Triggers` görünür. Fotoğraf seçme alanı ve ipucu yoktur |
+| F37 | Trigger ekleyip dönmek | `Go to My Triggers`'a basılır, `tomato` eklenir, menüden Scan'e dönülür, fotoğraf seçilir | Kart görünmez, `Choose photo` görünür. İstekteki trigger'lar `["tomato"]`, sonuç görünür |
+| F38 | Son trigger silinir | Tek trigger silinir, menüden Scan'e dönülür | `Add your triggers first` yeniden görünür |
+| F39 | Kullanılamayan trigger (5 örnek) | Listede `tomato` varken sırayla boş metin; yalnızca boşluk; `!!!`; 51 harf; ` Tomato ` eklenir | Tablodaki mesaj görünür, liste ve saklanan veri değişmez, yazılan metin alanda kalır |
+| F40 | 30 trigger dolu | 31'inci eklenir. Sonra biri silinip yeniden eklenir | Önce 30 sınırının mesajı görünür ve liste değişmez. Sonra trigger eklenir, mesaj görünmez |
+| F41 | Kabul edilen trigger (3 örnek) | Sırayla 50 harf; iki yanında boşluk olan 50 harf; ` Süßmolke ` eklenir | Mesaj görünmez, alan boşalır. Trigger boşluksuz ve yazıldığı harflerle saklanır |
+| F42 | Dar ekran (3 örnek) | 320 pikselde sırayla liste boş; 50 harflik tek kelime ekli; 51 harf denendi ve hata görünüyor | Sayfa yana kaymaz. Yazı alanı, `Add trigger`, trigger ve silme düğmesi ekranın içindedir |
+
+F36 ve F42 (50 harflik kelime) ekran görüntüsü kaydeder.
+
+**Elle** (`frontend/` içinde `npm run dev` açıkken):
+
+| # | Yap | Gör |
+|---|---|---|
+| L20 | My Triggers'ta bütün trigger'ları sil, Scan'i aç. Düğmeyle My Triggers'a git, `!!!` eklemeyi dene, sonra gerçek bir trigger ekleyip Scan'e dön | Önce `Add your triggers first`, sonra `!!!` için hata mesajı, en son `Choose photo` |
+
+## Gerçek çağrılar ve ücret
+
+Yok. Yeni paket de yoktur.
+
+## Döngüde değişebilecek dosyalar
+
+`frontend/src/pages/Scan.tsx`, `frontend/src/pages/MyTriggers.tsx`, `frontend/src/components/`, `frontend/src/context/`,
+`frontend/src/utils/`, `progress.md`.
+
+## Hâlâ çalışmalı
+
+- Trigger'ı olan kullanıcı için Scan sayfası değişmez.
+- `npm test`, `npm run build`, `npm run lint` ve `npm run test:e2e` hatasız biter.
+
+## Kapsam dışı
+
+- Trigger önermek.
+- **Önceden kaydedilmiş geçersiz trigger'ları düzeltmek.** Trigger'lar tarayıcıda site adresine göre saklanır. Uygulama
+  2.2'de yeni bir adreste (Vercel) yayınlanınca liste boş başlar. Yerelde kalan varsa elle silinir.
