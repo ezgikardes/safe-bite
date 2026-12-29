@@ -736,7 +736,7 @@ yaklaşık 4 sent**.
 
 - Eşleşen kelimeler, okunan metin ve eser miktar notu: 1.2.
 - Nedene göre mesajlar: 1.3. Aynı fotoğrafla tekrar deneme: 1.4. Trigger'sız kullanıcı: 1.5.
-- Telefon kamerasını açan düğme: 2.2. Diğer sayfaların telefon görünümü bu adımda düzeltilmez, ana sayfa 2.1'de yenilenir.
+- Telefon kamerasını açan düğme: 1.6. Diğer sayfaların telefon görünümü bu adımda düzeltilmez, ana sayfa 2.1'de yenilenir.
 - Yuka'daki geçmiş listesi ve satırların açılması. Eşleşen kelimeler 1.2'de gelir.
 - Fotoğrafı elle çevirme düğmesi.
 
@@ -880,7 +880,7 @@ Yok. Yeni paket veya ayar eklenmez.
 - Eşleşmenin neden yazısını göstermek.
 - Okunan metni elle düzeltmek.
 - Okunamama nedenine göre mesajlar: 1.3. Aynı fotoğrafla tekrar deneme: 1.4. Trigger'sız kullanıcı: 1.5.
-- Telefon kamerası ve yayın: 2.2.
+- Telefon kamerası: 1.6. Yayın: 2.2.
 
 ---
 
@@ -991,7 +991,7 @@ Otomatik testler ücretsizdir. Elle deneme için en fazla 10 fotoğraf, **en faz
 
 - Fotoğrafı göndermeden önce bulanıklığını ölçmek.
 - Backend'in okunamama kurallarını değiştirmek.
-- Bağlantı ve servis hataları, aynı fotoğrafla tekrar deneme: 1.4. Telefon kamerasını açan düğme: 2.2.
+- Bağlantı ve servis hataları, aynı fotoğrafla tekrar deneme: 1.4. Telefon kamerasını açan düğme: 1.6.
 
 # Story 1.4: Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener
 
@@ -1233,3 +1233,143 @@ Yok. Yeni paket de yoktur.
 - Trigger önermek.
 - **Önceden kaydedilmiş geçersiz trigger'ları düzeltmek.** Trigger'lar tarayıcıda site adresine göre saklanır. Uygulama
   2.2'de yeni bir adreste (Vercel) yayınlanınca liste boş başlar. Yerelde kalan varsa elle silinir.
+
+---
+
+# Story 1.6: Kullanıcı etiketin fotoğrafını telefonunun kamerasıyla çeker
+
+Issue: #17 · Tasarım: `docs/features/label-check/design.md`
+
+Kullanıcı telefonunda `Take photo`'ya basar, telefonun kendi kamerası açılır. Çektiği fotoğrafı onaylayınca kontrol
+kendiliğinden başlar. Galeriden seçmek ikinci yol olarak kalır.
+
+**Neden uygulama içinde canlı görüntü değil:** telefonun kamerasında odak, zoom ve flaş hazırdır, küçük yazı için netlik
+önemlidir. Canlı görüntü ayrıca izin ve hata ekranları gerektirir. Bedeli, görüntünün üstüne çerçeve veya ipucu
+konamamasıdır.
+
+## Arayüz
+
+### Backend
+
+Değişiklik yok.
+
+### Frontend
+
+Değişiklik yalnızca Scan sayfasındadır. Dokunmatik telefon ve tablette:
+
+| Ekran | Dolu düğme | Link görünümünde |
+|---|---|---|
+| İlk ekran | `Take photo` (kamera simgesiyle) | `Choose photo` |
+| Etiket okunamadı | `Take another photo` | `Choose another photo` |
+| Sonuç veya genel hata mesajı | yok | `Take another photo`, `Choose another photo` |
+| Tekrar denenebilen hata | `Try again` | `Take another photo`, `Choose another photo` |
+| Kontrol sürüyor | yok | yok |
+
+```
+İlk ekran
+┌────────────────────────────────────────┐
+│ Check a label                          │
+│ Choose a photo of the ingredients …    │
+│ [ (o) Take photo ]                     │
+│ Choose photo                           │
+│ Tip: get close to the label and …      │
+└────────────────────────────────────────┘
+
+Etiket okunamadı
+┌────────────────────────────────────────┐
+│ [fotoğraf]  We couldn't read this      │
+│             photo clearly              │
+│             Hold your phone steady, …  │
+│             [ Take another photo ]     │
+│             Choose another photo       │
+└────────────────────────────────────────┘
+```
+
+- **`Take photo` ve `Take another photo`** arka kamerayı açar (`capture="environment"`). **`Choose photo` ve
+  `Choose another photo`** bugünkü seçiciyi açar, `capture` taşımaz. Telefon bu seçicide kamerayı da önerebilir.
+- **Bilgisayarda** bu iki kamera düğmesi görünmez, sayfa bugünkü gibidir. Ayrım ekran genişliğine değil, ana işaretçinin
+  parmak olmasına bakar (`pointer: coarse`). **Neden:** bilgisayarda `capture` yok sayılır, `Take photo` bir dosya
+  penceresi açardı.
+- **Çekilen fotoğraf** seçilenle aynı yoldan gider: dik çevrilir, küçültülür, gönderilir. Uygulama fotoğrafı galeriye
+  kaydetmez.
+- **Sayfada tek bir dosya alanı kalır**, iki düğme de onu kullanır. **Neden:** onaylanmış testler tek alan bekliyor.
+- **Klavye odağı:** kontrol `Take photo` veya `Take another photo` ile başladıysa ve odak kaybolduysa, bitince
+  `Take another photo`'ya gelir. `Try again` görünüyorsa 1.4'teki gibi oraya gelir.
+- Açıklama ve ipucu metinleri değişmez.
+
+## Ön koşullar ve son koşullar
+
+**Önce:** kullanıcının en az bir trigger'ı var ve kontrol sürmüyor.
+
+**Fotoğraf çekilip onaylanınca:** tek bir kontrol başlar, ekran 1.1-1.4'teki gibi devam eder.
+
+**Kamera fotoğraf çekilmeden kapatılınca:** ekran olduğu gibi kalır, istek gitmez. Önceki sonuç varsa durur.
+
+## Değişmezler
+
+- `Choose photo` ve `Choose another photo`, önce kamera kullanılmış olsa bile kamerayı doğrudan açmaya zorlamaz.
+- Kontrol sürerken yeni fotoğraf çekilemez ve seçilemez.
+- Trigger yokken kamera düğmesi de görünmez.
+
+## Hata durumları
+
+- **Kamera açılamıyor veya telefon izin vermiyor:** bunu telefon yönetir, uygulamaya bilgi gelmez. Ekran olduğu gibi
+  kalır, kullanıcı `Choose photo` ile devam edebilir.
+- **Çekilen fotoğraf açılamıyor:** 1.1'deki genel mesaj görünür.
+
+## Kontroller
+
+B1-B53 ve F1-F42 değişmeden geçer.
+
+**Frontend, `frontend/tests/e2e/camera.spec.ts`** (gerçek sayfa, `/api/check-label` cevabı sahte, Chromium; aksi
+yazmıyorsa telefon boyutunda ve dokunmatik). Gerçek kamera açılmaz: testler düğmenin açtığı dosya seçiciyi yakalar ve
+o andaki `capture` değerine bakar.
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F43 | Fotoğraf çekmek | `Take photo`'ya basılır, açılan seçiciye fotoğraf verilir, cevap `tomato` için `found` | Basmadan önce `Take photo` ve `Choose photo` görünür. Seçici `capture="environment"` ile açılır. Başka bir şeye basmadan tek istek gider ve `tomato` `Found` görünür |
+| F44 | Kameradan sonra galeri | `Take photo`'ya basılır, seçici boş bırakılır. Sonra `Choose photo`'ya basılıp fotoğraf verilir | İkinci seçici `capture` olmadan açılır, sonuç görünür |
+| F45 | Yeniden çekmek (4 örnek) | İlk cevap sırayla `found`; `unreadable` (`blurry`); `400`; `502`. `Take another photo` ile başka fotoğraf verilir, ikinci cevap `found` | İlk cevaptan sonra `Take another photo` ve `Choose another photo` görünür. Seçici `capture="environment"` ile açılır. İkinci istekte yeni fotoğraf vardır, sonuç görünür |
+| F46 | Vazgeçmek (2 örnek) | İlk ekranda `Take photo`'ya; sonuç ekranında `Take another photo`'ya basılır, seçici boş bırakılır | Ekran değişmez, yeni istek gitmez |
+| F47 | Kontrol sürerken | Kamerayla fotoğraf verilir, cevap bekletilir | `Checking the label…` görünür; `Take photo`, `Take another photo` ve `Choose another photo` görünmez |
+| F48 | Bilgisayar (2 örnek) | Dokunmatik olmayan tarayıcıda genişlik sırayla 1280; 390. İlk ekrana ve sonuç ekranına bakılır | Kamera düğmeleri görünmez. `Choose photo`, sonra `Choose another photo` görünür ve seçici `capture` olmadan açılır |
+| F49 | Klavye (2 örnek) | `Take photo` klavyeyle çalıştırılır, fotoğraf verilir, cevap sırayla `found`; `502` | Odak sırayla `Take another photo`'da; `Try again`'de |
+| F50 | Dar ekran (3 örnek) | 320 pikselde sırayla ilk ekran; `unreadable`; `502` | Sayfa yana kaymaz. Görünen bütün düğmeler ekranın içindedir ve üst üste binmez |
+| F51 | Trigger yok | Scan sayfası açılır | `Add your triggers first` görünür, `Take photo` yoktur |
+
+F43 (basmadan önce), F45 (`blurry`, `502` ve `found`, ilk cevaptan sonra) ve F48 (1280, ilk ekran) ekran görüntüsü
+kaydeder.
+
+**Elle** (telefon ve bilgisayar aynı Wi-Fi'da; `frontend/` içinde `npm run dev -- --host` açıkken terminalde yazan
+`Network` adresi telefonda açılır, gerçek Mistral ile):
+
+| # | Yap | Gör |
+|---|---|---|
+| L21 | `Take photo`'ya bas, bir etiketin fotoğrafını çekip onayla | Arka kamera doğrudan açılır. Onaydan sonra kontrol başlar, fotoğraf dik görünür, sonuç gelir |
+| L22 | `Choose another photo`'ya bas, galeriden bir etiket seç | Kamera doğrudan açılmaz, galeriden seçilebilir, sonuç gelir |
+| L23 | `Take another photo`'ya bas, çekmeden kamerayı kapat | Önceki sonuç yerinde durur |
+| L24 | Etiketi bilerek bulanık çek, sonra `Take another photo` ile net çek | Önce bulanık mesajı, sonra sonuç |
+
+L21 veya L22 başarısız olursa tek dosya alanı yerine iki alana geçmek gerekebilir. Bu, onaylanmış testlerin alanı bulma
+biçimini değiştirir, o yüzden önce kullanıcıya sorulur.
+
+## Gerçek çağrılar ve ücret
+
+Otomatik testler ücretsizdir. Elle deneme için en fazla 10 kontrol, **en fazla yaklaşık 3 sent**. Yeni paket yoktur.
+
+## Döngüde değişebilecek dosyalar
+
+`frontend/src/pages/Scan.tsx`, `frontend/src/components/`, `frontend/src/utils/`, `progress.md`.
+
+## Hâlâ çalışmalı
+
+- Bilgisayarda Scan sayfası değişmez.
+- Sonuç kartı, okunamama mesajları, tekrar deneme ve trigger'sız ekran: F1-F42.
+- `npm test`, `npm run build`, `npm run lint` ve `npm run test:e2e` hatasız biter.
+
+## Kapsam dışı
+
+- Uygulama içinde canlı kamera görüntüsü, bilgisayar kamerası.
+- Bir kontrolde birden fazla fotoğraf.
+- Fotoğrafı göndermeden önce kırpmak veya netliğini ölçmek.
+- Yayındaki adreste deneme: 2.2.

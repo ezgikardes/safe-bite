@@ -25,9 +25,10 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | tamamlandı (#13) |
 | 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | tamamlandı (#14) |
 | 1.5 Trigger'ı olmayan kullanıcıdan önce eklemesi istenir | FE | #5 | tamamlandı (#16) |
+| 1.6 Kullanıcı etiketin fotoğrafını telefonunun kamerasıyla çeker | FE | #17 | tamamlandı (#18) |
 | **F2 · Markette kullan** | | | |
 | 2.1 Ziyaretçi ana sayfadan doğrudan etiket kontrolüne geçer | FE | #6 | |
-| 2.2 Kullanıcı markette telefonuyla fotoğraf çeker ve sonucu görür | FE+Deploy | #7 | |
+| 2.2 Kullanıcı markette telefonuyla fotoğraf çeker ve sonucu görür | Deploy | #7 | |
 
 Story'ler bu sırayla yapılır.
 
@@ -67,7 +68,7 @@ FE:
 - [x] Testler, build ve lint geçer.
 
 **Kapsam dışı**
-Eşleşen kelimeler (1.2), yararlı mesajlar (1.3, 1.4), telefon kamerası ve yayın (2.2).
+Eşleşen kelimeler (1.2), yararlı mesajlar (1.3, 1.4), telefon kamerası (1.6) ve yayın (2.2).
 
 **Bağımlılıklar**
 Yok.
@@ -165,6 +166,32 @@ Trigger önermek.
 **Bağımlılıklar**
 1.1
 
+## 1.6 Kullanıcı etiketin fotoğrafını telefonunun kamerasıyla çeker
+
+**Neden**
+Kullanıcı markette ürünü elinde tutuyor. Önce fotoğraf çekip sonra galeride aramak fazladan iş.
+
+**Kapsam**
+BE: yok.
+FE: Scan sayfasında ana düğme "Take photo" olur ve telefonun arka kamerasını açar. "Choose photo" ikinci seçenek olarak
+kalır. Sonuçtan, okunamayan etiketten ve hatadan sonra da iki yol birden sunulur. Bilgisayarda yalnızca "Choose photo"
+görünür.
+
+**Kabul kriterleri**
+- [x] Telefonumda "Take photo"ya bastığımda arka kamera açılır.
+- [x] Çektiğim fotoğraf ayrıca seçmeme gerek kalmadan kontrol edilir ve sonucu görürüm.
+- [x] Galeriden de fotoğraf seçebilirim.
+- [x] Etiket okunamazsa hemen yeniden çekebilirim.
+- [x] Kamerayı fotoğraf çekmeden kapatırsam ekran olduğu gibi kalır.
+- [x] Bilgisayarda "Take photo" görmem, bugünkü gibi fotoğraf seçerim.
+- [x] Testler, build ve lint geçer.
+
+**Kapsam dışı**
+Uygulama içinde canlı kamera görüntüsü, bilgisayar kamerası, birden fazla fotoğraf, yayın (2.2).
+
+**Bağımlılıklar**
+1.3, 1.4, 1.5
+
 ## 2.1 Ziyaretçi ana sayfadan doğrudan etiket kontrolüne geçer
 
 **Neden**
@@ -179,6 +206,8 @@ burada kaldırılır. README ve CLAUDE.md güncellenir.
 - [ ] Ana sayfayı açtığımda uygulamanın ne yaptığını tek cümlede görürüm.
 - [ ] Ana düğmeye bastığımda etiket kontrolü sayfasına gelirim.
 - [ ] Menüde yalnızca var olan sayfaları görürüm.
+- [ ] Telefonda ana sayfadaki yazılar rahat okunur ve hiçbir şey alt menünün üstüne binmez.
+- [ ] Düğme gibi görünen her şey basınca çalışır.
 - [ ] Testler, build ve lint geçer.
 
 **Kapsam dışı**
@@ -194,7 +223,7 @@ Uygulama ancak alışveriş yapılan yerde işe yarar. Bunun için yayında olma
 
 **Kapsam**
 BE: yok.
-FE: fotoğraf çekme düğmesi telefonun kamerasını açar. Alt menü 1.1'de yapıldı.
+FE: yok, kamera düğmesi 1.6'da, alt menü 1.1'de yapılır.
 Deploy: Vercel, ortam değişkeni olarak API anahtarı, IP başına istek sınırı, Mistral'de aylık harcama sınırı. Netlify
 ayarları kaldırılır, `backend-v2` `main`'e merge edilir. Hesapları, anahtarı ve sınırları kullanıcı kendisi girer.
 
@@ -208,7 +237,7 @@ ayarları kaldırılır, `backend-v2` `main`'e merge edilir. Hesapları, anahtar
 Telefona yüklenen uygulama, kişi başı günlük kota.
 
 **Bağımlılıklar**
-1.3, 1.4, 2.1
+1.3, 1.4, 1.6, 2.1
 
 ---
 
