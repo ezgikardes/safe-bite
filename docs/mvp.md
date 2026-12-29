@@ -24,7 +24,7 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | 1.2 Kullanıcı cevabın etiketteki hangi kelimeden geldiğini görür | FE | #2 | tamamlandı (#12) |
 | 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | tamamlandı (#13) |
 | 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | tamamlandı (#14) |
-| 1.5 Trigger'ı olmayan kullanıcıdan önce eklemesi istenir | FE | #5 | |
+| 1.5 Trigger'ı olmayan kullanıcıdan önce eklemesi istenir | FE | #5 | tamamlandı (#16) |
 | **F2 · Markette kullan** | | | |
 | 2.1 Ziyaretçi ana sayfadan doğrudan etiket kontrolüne geçer | FE | #6 | |
 | 2.2 Kullanıcı markette telefonuyla fotoğraf çeker ve sonucu görür | FE+Deploy | #7 | |
@@ -153,11 +153,11 @@ FE:
 - My Triggers dar telefonda (320 piksel) yana kaymaz.
 
 **Kabul kriterleri**
-- [ ] Hiç trigger'ım yokken Scan sayfasını açtığımda önce trigger eklemem gerektiğini ve My Triggers linkini görürüm.
-- [ ] Trigger ekleyip geri döndüğümde fotoğraf seçebilirim.
-- [ ] Kontrolde kullanılamayacak bir trigger eklemeye çalıştığımda eklenmez ve nedenini görürüm.
-- [ ] My Triggers sayfası 320 piksel genişlikte yana kaymaz.
-- [ ] Testler, build ve lint geçer.
+- [x] Hiç trigger'ım yokken Scan sayfasını açtığımda önce trigger eklemem gerektiğini ve My Triggers linkini görürüm.
+- [x] Trigger ekleyip geri döndüğümde fotoğraf seçebilirim.
+- [x] Kontrolde kullanılamayacak bir trigger eklemeye çalıştığımda eklenmez ve nedenini görürüm.
+- [x] My Triggers sayfası 320 piksel genişlikte yana kaymaz.
+- [x] Testler, build ve lint geçer.
 
 **Kapsam dışı**
 Trigger önermek.
