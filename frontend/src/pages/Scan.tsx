@@ -24,7 +24,12 @@ export default function Scan() {
   const photo = check.state === "idle" ? undefined : check.photo;
   // Choosing a photo is the only thing to do on these screens, so it gets the filled button.
   const filled = idle || check.state === "unreadable";
+  const filledStyle = `flex items-center gap-2 bg-primary ${idle ? "px-5" : "mt-1 px-4"} py-3 text-white transition-colors hover:bg-primary-hover`;
+  const linkStyle = "text-primary hover:text-primary-hover";
   const input = useRef<HTMLInputElement>(null);
+  const cameraButton = useRef<HTMLButtonElement>(null);
+  const openingCamera = useRef(false);
+  const startedByCamera = useRef(false);
   const retryButton = useRef<HTMLButtonElement>(null);
   const hadFocus = useRef(false);
   const request = useRef<AbortController>(null);
@@ -35,16 +40,33 @@ export default function Scan() {
   // Keyboard focus is lost while a check runs (the input is disabled, "Try again" is gone), so give it back afterwards.
   useEffect(() => {
     if (!checking && hadFocus.current && document.activeElement === document.body) {
-      (retryButton.current ?? input.current)?.focus({ preventScroll: true });
+      const starter = startedByCamera.current ? cameraButton.current : input.current;
+      (retryButton.current ?? starter)?.focus({ preventScroll: true });
     }
   }, [checking]);
+
+  // The browser reads capture when it opens the picker, so it is written to the element directly, not through state.
+  function openCamera() {
+    if (!input.current) return;
+    input.current.setAttribute("capture", "environment");
+    openingCamera.current = true; // click() below also reaches dropCapture, which must leave capture in place
+    input.current.click();
+    openingCamera.current = false;
+  }
+
+  // Runs on every way of using the file field itself, before its picker opens. capture stays until then, because a
+  // phone may still be reading it after click() has returned.
+  function dropCapture() {
+    if (!openingCamera.current) input.current?.removeAttribute("capture");
+  }
 
   async function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = ""; // so that the same photo can be chosen again
     if (!file) return;
 
-    hadFocus.current = document.activeElement === event.target;
+    startedByCamera.current = document.activeElement === cameraButton.current;
+    hadFocus.current = startedByCamera.current || document.activeElement === event.target;
     setCheck({ state: "checking" });
     let photo: string;
     try {
@@ -156,19 +178,37 @@ export default function Scan() {
                 type="button"
                 onClick={(event) => {
                   hadFocus.current = document.activeElement === event.currentTarget;
+                  startedByCamera.current = false;
                   send(check.photo);
                 }}
                 className="mt-1 cursor-pointer rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 Try again
               </button>
             )}
+            {/* Only for touch screens: a computer ignores capture and would just open a file window. */}
+            {!checking && (
+              <button
+                ref={cameraButton}
+                type="button"
+                onClick={openCamera}
+                className={`hidden cursor-pointer rounded-xl text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary pointer-coarse:flex ${
+                  filled ? filledStyle : linkStyle
+                }`}>
+                {idle && <Camera aria-hidden="true" className="size-4" />}
+                {idle ? "Take photo" : "Take another photo"}
+              </button>
+            )}
+            {/* On touch screens the camera button is the filled one, so this one looks like a link there. */}
             <label
+              onPointerDown={dropCapture}
+              onKeyDown={dropCapture}
+              onClick={dropCapture}
               className={`cursor-pointer rounded-xl text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${
                 filled
-                  ? `flex items-center gap-2 bg-primary ${idle ? "px-5" : "mt-1 px-4"} py-3 text-white transition-colors hover:bg-primary-hover`
-                  : "text-primary hover:text-primary-hover"
+                  ? `${filledStyle} pointer-coarse:mt-0 pointer-coarse:bg-transparent pointer-coarse:p-0 pointer-coarse:text-primary pointer-coarse:hover:text-primary-hover`
+                  : linkStyle
               } ${checking ? "hidden" : ""}`}>
-              {idle && <Camera aria-hidden="true" className="size-4" />}
+              {idle && <Camera aria-hidden="true" className="size-4 pointer-coarse:hidden" />}
               {idle ? "Choose photo" : "Choose another photo"}
               <input
                 ref={input}
