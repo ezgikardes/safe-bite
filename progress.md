@@ -32,3 +32,5 @@ Hepsi `frontend/tests/e2e/camera.spec.ts` içinde.
   Kullanıcı dosya alanının kendisini kullanmaya başladığında, seçici açılmadan önce silinir (`label` üzerinde
   `pointerdown`, `keydown`, `click`). Kamera düğmesinin kendi `click()` çağrısı bundan hariç tutulur. Kameradan sonra
   öznitelik o ana kadar alanda durur.
+- **Review:** "Düzeltilmeli" bulgu yok. İki doküman önerisi (2.2'nin tarafı, tasarımdaki story listesi) düzeltildi, üç kod
+  önerisi pull request metnine yazıldı.

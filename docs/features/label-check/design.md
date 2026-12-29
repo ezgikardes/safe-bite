@@ -191,7 +191,7 @@ Yayından önce iki sınır konur, ikisi de kod gerektirmez:
 |---|---|
 | 1. adım: sahte cevapla backend | Story 1.1, adım a |
 | 2. adım: gerçek etiket, Mistral | Story 1.1, adım b |
-| 3. adım: fotoğraf ve sonuç ekranı | Story 1.1 adım c, 1.2-1.5 |
+| 3. adım: fotoğraf ve sonuç ekranı | Story 1.1 adım c, 1.2-1.6 |
 | 4. adım: temizlik | Barkod 1.1'de, diğer eski sayfalar 2.1'de, Netlify 2.2'de |
 | 5. adım: sınırlar ve yayın | Story 2.2 |
 

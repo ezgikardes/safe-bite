@@ -28,7 +28,7 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | 1.6 Kullanıcı etiketin fotoğrafını telefonunun kamerasıyla çeker | FE | #17 | |
 | **F2 · Markette kullan** | | | |
 | 2.1 Ziyaretçi ana sayfadan doğrudan etiket kontrolüne geçer | FE | #6 | |
-| 2.2 Kullanıcı markette telefonuyla fotoğraf çeker ve sonucu görür | FE+Deploy | #7 | |
+| 2.2 Kullanıcı markette telefonuyla fotoğraf çeker ve sonucu görür | Deploy | #7 | |
 
 Story'ler bu sırayla yapılır.
 
