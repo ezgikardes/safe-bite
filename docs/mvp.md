@@ -25,7 +25,7 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | 1.3 Etiket okunamıyorsa kullanıcıdan yeniden çekmesi istenir | FE | #3 | tamamlandı (#13) |
 | 1.4 Kontrol başarısız olursa kullanıcı hata görür ve tekrar dener | FE | #4 | tamamlandı (#14) |
 | 1.5 Trigger'ı olmayan kullanıcıdan önce eklemesi istenir | FE | #5 | tamamlandı (#16) |
-| 1.6 Kullanıcı etiketin fotoğrafını telefonunun kamerasıyla çeker | FE | #17 | |
+| 1.6 Kullanıcı etiketin fotoğrafını telefonunun kamerasıyla çeker | FE | #17 | tamamlandı (#18) |
 | **F2 · Markette kullan** | | | |
 | 2.1 Ziyaretçi ana sayfadan doğrudan etiket kontrolüne geçer | FE | #6 | |
 | 2.2 Kullanıcı markette telefonuyla fotoğraf çeker ve sonucu görür | Deploy | #7 | |
@@ -178,13 +178,13 @@ kalır. Sonuçtan, okunamayan etiketten ve hatadan sonra da iki yol birden sunul
 görünür.
 
 **Kabul kriterleri**
-- [ ] Telefonumda "Take photo"ya bastığımda arka kamera açılır.
-- [ ] Çektiğim fotoğraf ayrıca seçmeme gerek kalmadan kontrol edilir ve sonucu görürüm.
-- [ ] Galeriden de fotoğraf seçebilirim.
-- [ ] Etiket okunamazsa hemen yeniden çekebilirim.
-- [ ] Kamerayı fotoğraf çekmeden kapatırsam ekran olduğu gibi kalır.
-- [ ] Bilgisayarda "Take photo" görmem, bugünkü gibi fotoğraf seçerim.
-- [ ] Testler, build ve lint geçer.
+- [x] Telefonumda "Take photo"ya bastığımda arka kamera açılır.
+- [x] Çektiğim fotoğraf ayrıca seçmeme gerek kalmadan kontrol edilir ve sonucu görürüm.
+- [x] Galeriden de fotoğraf seçebilirim.
+- [x] Etiket okunamazsa hemen yeniden çekebilirim.
+- [x] Kamerayı fotoğraf çekmeden kapatırsam ekran olduğu gibi kalır.
+- [x] Bilgisayarda "Take photo" görmem, bugünkü gibi fotoğraf seçerim.
+- [x] Testler, build ve lint geçer.
 
 **Kapsam dışı**
 Uygulama içinde canlı kamera görüntüsü, bilgisayar kamerası, birden fazla fotoğraf, yayın (2.2).
