@@ -1,6 +1,7 @@
 import { AlertTriangle, Plus, X } from "lucide-react";
 import { useTriggers } from "../hooks/useTriggers";
 import { useForm } from "react-hook-form";
+import { getTriggerError } from "../utils/getTriggerError";
 
 type FormValues = {
   trigger: string;
@@ -17,7 +18,7 @@ export default function MyTriggers() {
   } = useForm<FormValues>({ reValidateMode: "onSubmit" });
 
   function handleAdd(data: FormValues) {
-    addTrigger(data.trigger);
+    addTrigger(data.trigger.trim());
     reset();
   }
 
@@ -34,20 +35,16 @@ export default function MyTriggers() {
           </p>
         </div>
 
-        <div className="flex gap-2">
-          <div className="flex flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 focus-within:border-primary transition-colors">
+        <div className="flex flex-wrap gap-2">
+          <div className="flex min-w-48 flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 focus-within:border-primary transition-colors">
             <AlertTriangle className="size-4 text-text-muted shrink-0" />
             <input
               {...register("trigger", {
-                required: "Please enter a trigger ingredient.",
-                validate: (value) =>
-                  savedTriggers.includes(value)
-                    ? "You've already added this trigger."
-                    : true,
+                validate: (value) => getTriggerError(value, savedTriggers) ?? true,
               })}
               autoComplete="off"
               placeholder="e.g. lemon, kakao, coffee..."
-              className="flex-1 bg-transparent text-sm text-text placeholder:text-text-muted outline-none"
+              className="min-w-0 flex-1 bg-transparent text-sm text-text placeholder:text-text-muted outline-none"
             />
           </div>
           <button
@@ -78,12 +75,12 @@ export default function MyTriggers() {
             {savedTriggers.map((t) => (
               <span
                 key={t}
-                className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-text">
-                {t}
+                className="flex min-w-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-text">
+                <span className="min-w-0 wrap-anywhere">{t}</span>
                 <button
                   onClick={() => removeTrigger(t)}
                   type="button"
-                  className="text-text-muted hover:text-text transition-colors">
+                  className="shrink-0 text-text-muted hover:text-text transition-colors">
                   <X className="size-3" />
                 </button>
               </span>
