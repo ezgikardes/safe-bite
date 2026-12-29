@@ -206,6 +206,8 @@ burada kaldırılır. README ve CLAUDE.md güncellenir.
 - [ ] Ana sayfayı açtığımda uygulamanın ne yaptığını tek cümlede görürüm.
 - [ ] Ana düğmeye bastığımda etiket kontrolü sayfasına gelirim.
 - [ ] Menüde yalnızca var olan sayfaları görürüm.
+- [ ] Telefonda ana sayfadaki yazılar rahat okunur ve hiçbir şey alt menünün üstüne binmez.
+- [ ] Düğme gibi görünen her şey basınca çalışır.
 - [ ] Testler, build ve lint geçer.
 
 **Kapsam dışı**
