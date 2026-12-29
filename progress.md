@@ -19,6 +19,9 @@ Hepsi `frontend/tests/e2e/triggers.spec.ts` içinde.
 
 | Tur | Test grubu | Değişiklik | Sonuç |
 |---|---|---|---|
+| 1 | `scan without triggers` | `Scan` trigger yokken fotoğraf seçme yerine kartı ve `/my-triggers` linkini gösterir | `npm test` 134/134, build ve lint geçti, e2e 66/76. F36-F38 geçer; `adding a trigger` ve `layout` kalır |
+| 2 | `adding a trigger` | Yeni `getTriggerError` beş kurala tablodaki sırayla bakar (`normalizeText` backend'den import edilir); `MyTriggers` onu kullanır ve trigger'ı boşluksuz ekler | `npm test` 134/134, build ve lint geçti, e2e 73/76. Yalnızca `layout` (F42) kalır |
+| 3 | `layout` | `MyTriggers`: form satırı dar ekranda alt satıra geçer, uzun trigger kutusunun içinde kırılır, silme düğmesi küçülmez | `npm test` 134/134, build ve lint geçti, e2e 76/76 |
 
 ## Kararlar
 
@@ -28,3 +31,4 @@ Hepsi `frontend/tests/e2e/triggers.spec.ts` içinde.
 - **Tekrar kuralı:** spec "`normalizeText` ile aynı sonucu verir" dediği için `Süßmolke` ile `Süssmolke` de tekrar sayılır.
 - **Testi olmayan üç nokta** son kontrolde koda bakılarak doğrulanır: tekrar kuralının `normalizeText` ile aynı olması,
   kuralların sırası, harf kuralının bütün alfabeleri kabul etmesi (`çğş`).
+- **Dar ekranda `Add trigger`:** yazı alanı okunur kalsın diye 320 pikselde düğme alt satıra geçer.
