@@ -93,8 +93,11 @@ async function givePhoto(page: Page, photo?: PhotoFile) {
 // click that opened it. Changing the attribute later is too late for a real phone, and harmless.
 
 async function openPicker(page: Page, open: () => Promise<void>) {
+  // Catching the picker is switched on in the browser without waiting for it, and a key press does not wait for
+  // anything, so the picker could open uncaught. The round trip to the page that follows lets it take effect first.
+  const caught = page.waitForEvent("filechooser", { timeout: 5000 });
   await page.evaluate(() => delete (window as PickerWindow).pickerClick);
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 5000 }), open()]);
+  const [chooser] = await Promise.all([caught, open()]);
   const click = await page.evaluate(() => (window as PickerWindow).pickerClick);
   // A missing record must not pass for a picker without capture.
   expect(click, "a click on the file field was recorded").toBeDefined();
