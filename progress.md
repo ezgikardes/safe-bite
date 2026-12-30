@@ -21,6 +21,8 @@ Spec: `docs/features/in-store-use/spec.md`, "Story 2.1". Önceki story'lerin kay
 
 | Tur | Test grubu | Değişiklik | Sonuç |
 |---|---|---|---|
+| 1 | `removed addresses` (F58) | Kaldırılan sayfalar ve Open Food Facts yönlendirmeleri silindi, menü üç sayfa, tanınmayan adres ana sayfaya, README ve CLAUDE.md güncellendi | `npm test` 134/134, build ve lint geçti, ekran 93/106: F9, F10 geçti, F1-F51 bozulmadı. 13 ana sayfa testi yeni metni bekliyor. Başlık geçici değiştirilince F54, F56, F58 geçti (sonra geri alındı) |
+| 2 | `home page` (F52, F53, F57), `readability` (F55) | Ana sayfa spec'teki metin ve düzenle yeniden yazıldı (tek düğme, düz numaralı liste, daireler kaldırıldı), yasal not 14 piksel ve daha koyu | `npm test` 134/134, build ve lint geçti, ekran 106/106 (`menu` ve `removed addresses` dahil) |
 
 ## Kararlar
 

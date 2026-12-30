@@ -1,8 +1,8 @@
 # SafeBites
 
-> Your reflux & gastritis buddy. Scan or search any product to see if it's safe for you.
+> Your reflux & gastritis buddy. Take a photo of an ingredients label and see which of your triggers are in it.
 
-SafeBites is a React + TypeScript web app that lets people living with food sensitivities — especially reflux and gastritis — check products against a personal list of trigger ingredients. Add your triggers once, then choose a photo of an ingredients label to see which of your triggers it contains, or search for a product by name.
+SafeBites is a React + TypeScript web app that lets people living with food sensitivities — especially reflux and gastritis — check ingredients labels against a personal list of trigger ingredients. Add your triggers once, then take or choose a photo of an ingredients label to see which of your triggers it contains.
 
 ## Why this exists
 
@@ -11,23 +11,20 @@ After a reflux diagnosis I spent months on a low-acid diet, struggling to figure
 ## Features
 
 - **Personal trigger list** — Add and remove ingredients you want to avoid; stored locally in the browser.
-- **Label check** — Choose a photo of the ingredients list and see `Found`, `Possible` or `Not found` for each trigger.
-- **Search** — Full-text search across the Open Food Facts database.
-- **Product detail** — Image, brand, name, traffic-light safety badge (safe / caution / risky), trigger warnings, nutrient levels, and full ingredients.
-- **Favorites** — Save trusted products for quick access.
-- **Form validation** — Required + duplicate-check on trigger entry, with friendly error messages.
+- **Label check** — Take or choose a photo of the ingredients list and see `Found`, `Possible` or `Not found` for each trigger.
+- **Form validation** — Trigger entries are checked (required, no duplicates, length and number limits), with friendly error messages.
 
 ## Tech stack
 
 - **React 19** + **TypeScript**
 - **Vite** (build tool, dev server)
-- **React Router v7** (client-side routing, dynamic routes)
+- **React Router v7** (client-side routing)
 - **Tailwind CSS v4** (via `@tailwindcss/vite` plugin, custom theme tokens in `index.css`)
 - **React Hook Form** (form state, validation)
 - **Mistral** (reads the label photo, called only from the server)
 - **Vitest** and **Playwright** (tests)
 - **lucide-react** (icons)
-- **Open Food Facts API** (product data — free, collaborative database)
+- **Zod** (request validation on the server)
 
 ## Getting started
 
@@ -46,58 +43,61 @@ Run these in `frontend/`. The label check needs a Mistral API key in `frontend/.
 ## Project structure
 
 ```
-src/
-  components/
-    Header.tsx              Top bar with search
-    Layout.tsx              Sidebar + main + footer wrapper
-    ProductCard.tsx         Reusable product card with favorite button
-    Sidebar.tsx             Left navigation, bottom menu on phones
-  context/
-    TriggerContext.tsx      createContext + type definition
-    TriggerProvider.tsx     Provider component with localStorage sync
-  hooks/
-    useTriggers.ts          Custom hook to access trigger context
-  pages/
-    Home.tsx                Hero + "How it works" steps
-    Scan.tsx                Label photo + result for each trigger
-    Search.tsx              Full-text product search
-    ProductDetail.tsx       Product info, safety badge, triggers, nutrients
-    MyTriggers.tsx          Trigger ingredient management (React Hook Form)
-    MyFavoriteProducts.tsx  Saved favorites grid
-  constants/
-    triggers.ts             Pre-loaded default triggers
-  utils/
-    getSafetyLevel.ts       Returns "safe" | "caution" | "risky" for a product
-  types.ts                  Shared TypeScript types
+frontend/
+  api/
+    check-label.ts            Vercel function for POST /api/check-label
+  server/
+    handler.ts                Request validation, timeout and error responses
+    checkLabel.ts             Turns the reader's answer into the result
+    mistralLabelReader.ts     Reads the label photo with Mistral
+    fakeLabelReader.ts        Free fake answer for trying the page
+    text.ts                   Text normalization
+    types.ts                  Types of the request and the result
+  src/
+    components/
+      Layout.tsx              Menu + main + footer wrapper
+      Sidebar.tsx             Left navigation, bottom menu on phones
+      LabelResults.tsx        Summary, result for each trigger and the label text
+    context/
+      TriggerContext.tsx      createContext + type definition
+      TriggerProvider.tsx     Provider component with localStorage sync
+    hooks/
+      useTriggers.ts          Custom hook to access trigger context
+    pages/
+      Home.tsx                Hero + "How it works" steps
+      Scan.tsx                Label photo + result for each trigger
+      MyTriggers.tsx          Trigger ingredient management (React Hook Form)
+    utils/
+      checkLabel.ts           Calls /api/check-label and checks the answer
+      preparePhoto.ts         Resizes the photo to a JPEG before sending
+      getTriggerError.ts      Validation rules for a new trigger
+      unreadableMessages.ts   Messages for a label that could not be read
+  scripts/                    Tries the label reader on your own photos
+  tests/                      Unit tests, screen tests in tests/e2e/
+  viteDevApi.ts               Runs the API function inside `npm run dev`
 ```
 
 ## Routes
 
-| Path                    | Page                         |
-| ----------------------- | ---------------------------- |
-| `/`                     | Home                         |
-| `/scan`                 | Label check                  |
-| `/search`               | Search products              |
-| `/my-favorite-products` | Saved favorites              |
-| `/my-triggers`          | Personal trigger ingredients |
-| `/product/:id`          | Product detail               |
+| Path           | Page                         |
+| -------------- | ---------------------------- |
+| `/`            | Home                         |
+| `/scan`        | Label check                  |
+| `/my-triggers` | Personal trigger ingredients |
 
-## API integration
+Every other address redirects to the home page.
 
-Two Vite dev proxy rules (in `vite.config.ts`) handle CORS — the frontend never calls these domains directly:
+## API
 
-- `/off-api/*` → `https://world.openfoodfacts.org` (product lookups by barcode)
-- `/search-api/*` → `https://search.openfoodfacts.org` (full-text search)
-
-Product data is provided by [Open Food Facts](https://world.openfoodfacts.org), a free and collaborative food product database.
+`POST /api/check-label` takes a JPEG photo and 1 to 30 triggers and returns a verdict for each trigger. In production it runs as a Vercel function; in `npm run dev` the `viteDevApi.ts` plugin runs it. Mistral is called only from there, so the API key never reaches the browser.
 
 ## Architecture notes
 
 **Context + custom hook.** `TriggerProvider` wraps the app in `App.tsx`. The trigger list is held in a single `useState`, kept in sync with `localStorage` via `useEffect`, and exposed through `useTriggers()`. Any component that needs to read triggers or call `addTrigger` / `removeTrigger` imports the hook — no prop drilling.
 
-**Form handling.** `MyTriggers.tsx` uses `useForm<FormValues>()` with `register`, `handleSubmit`, `reset`, and `formState.errors`. Validation rules live on the `register` call (`required` + a `validate` function that checks for duplicates). `reValidateMode: "onSubmit"` keeps errors from re-firing while the user is still typing.
+**Form handling.** `MyTriggers.tsx` uses `useForm<FormValues>()` with `register`, `handleSubmit`, `reset`, and `formState.errors`. The validation rules live in `getTriggerError`, called from the `validate` option on the `register` call. `reValidateMode: "onSubmit"` keeps errors from re-firing while the user is still typing.
 
-**Safety classification.** `getSafetyLevel(product)` merges the built-in trigger constants with the user's saved triggers, then classifies the product as `risky` (contains a trigger), `caution` (high in fat / salt / sugars / saturated fat), or `safe`.
+**No false "not found".** If the label cannot be read or the check fails, the app says so instead of showing a result.
 
 ## Disclaimer
 
@@ -105,6 +105,5 @@ SafeBites is a self-tracking tool and is not a substitute for professional medic
 
 ## Acknowledgments
 
-- Product data: [Open Food Facts](https://world.openfoodfacts.org)
 - Icons: [Lucide](https://lucide.dev)
 - Built as a final project for the ReDI School Web Development program.

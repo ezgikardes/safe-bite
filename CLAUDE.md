@@ -52,7 +52,8 @@ npm run preview   # canlı build'i yerelde göster
 ## Mimari
 
 **safe-bite**, kullanıcının kişisel trigger'larını ürünlerin içindekileriyle karşılaştıran bir React + TypeScript
-uygulamasıdır. Bugün ürün bilgisi Open Food Facts'ten gelir. MVP bunun yerine etiket fotoğrafını okur.
+uygulamasıdır. İçindekileri etiket fotoğrafından okur ve her trigger için `Found`, `Possible` veya `Not found` gösterir.
+Uygulama bir ürünün güvenli olduğunu söylemez.
 
 ### Sayfalar
 
@@ -62,23 +63,16 @@ Adresler `frontend/src/App.tsx` içinde tanımlıdır:
 | Adres | Sayfa |
 |---|---|
 | `/` | Ana sayfa |
-| `/search` | Ürün arama |
 | `/scan` | Etiket fotoğrafı kontrolü |
-| `/my-favorite-products` | Favori ürünler |
 | `/my-triggers` | Kişisel trigger'lar |
-| `/product/:id` | Ürün detayı |
 
-### Open Food Facts
-
-Frontend bu adresleri doğrudan çağırmaz, `vite.config.ts` içindeki yönlendirmeleri kullanır:
-
-- `/off-api/*` → `https://world.openfoodfacts.org`: barkodla ürün bilgisi
-- `/search-api/*` → `https://search.openfoodfacts.org`: ürün arama
+Diğer her adres ana sayfaya yönlendirilir. Trigger'lar tarayıcıda (`localStorage`) saklanır.
 
 ### Etiket kontrolü
 
-`POST /api/check-label`, etiket fotoğrafını ve trigger'ları alan yeni endpoint'tir. Canlıda Vercel fonksiyonu
+`POST /api/check-label`, etiket fotoğrafını ve trigger'ları alan endpoint'tir. Canlıda Vercel fonksiyonu
 olarak, `npm run dev` içinde `frontend/viteDevApi.ts` eklentisiyle çalışır.
+Fotoğrafı Mistral okur, yalnızca sunucudan çağrılır.
 
 ### Önemli paketler
 
