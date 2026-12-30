@@ -17,7 +17,7 @@ const CHECKING_MESSAGE = "Checking the label…";
 const WAIT_MESSAGE = "This usually takes a few seconds.";
 const TIP = "Tip: get close to the label and make sure the whole list is visible.";
 const PHOTO_ALT = "Selected label photo";
-const PAGES = ["Home", "Scan", "Search", "Favorites", "My Triggers"];
+const PAGES = ["Home", "Scan", "My Triggers"];
 
 // Fake answers. No test reaches the backend.
 
