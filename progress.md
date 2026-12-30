@@ -31,3 +31,5 @@ Spec: `docs/features/in-store-use/spec.md`, "Story 2.1". Önceki story'lerin kay
 - **Yönlendirme:** eski adresin yerine geçer (`replace`), yoksa geri tuşu kullanıcıyı yeniden ana sayfaya atar.
 - **14 piksel kuralı:** F55'teki gibi ana içerik ve yasal not için geçerlidir. Menünün yazı boyutu değişmez, menü 2.3'te
   yeniden tasarlanır.
+- **Review:** "Düzeltilmeli" bulgu yok. İki doküman önerisi (tasarımda 2.3, README'de Zod) düzeltildi, kalanlar pull request
+  metnine yazıldı.

@@ -24,7 +24,7 @@ After a reflux diagnosis I spent months on a low-acid diet, struggling to figure
 - **Mistral** (reads the label photo, called only from the server)
 - **Vitest** and **Playwright** (tests)
 - **lucide-react** (icons)
-- **Zod** (request validation on the server)
+- **Zod** (validates the request and the AI answer on the server)
 
 ## Getting started
 
