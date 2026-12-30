@@ -1,36 +1,35 @@
-# İlerleme: Story 1.6
+# İlerleme: Story 2.1
 
-Başlangıç etiketi: `loop-start-17` (testler `verifier`'dan geçip commit edilince konur). Kurallar: `docs/loop-spec.md`.
-Spec: `docs/features/label-check/spec.md`, "Story 1.6". Önceki story'lerin kaydı git geçmişindedir.
+Başlangıç etiketi: `loop-start-6` (testler `verifier`'dan geçip commit edilince konur). Kurallar: `docs/loop-spec.md`.
+Spec: `docs/features/in-store-use/spec.md`, "Story 2.1". Önceki story'lerin kaydı git geçmişindedir.
 
 ## Test grupları
 
-Hepsi `frontend/tests/e2e/camera.spec.ts` içinde.
+İlk dördü `frontend/tests/e2e/home.spec.ts`, sonuncusu `frontend/tests/e2e/scan.spec.ts` içinde.
 
 | Sıra | Grup | Kontroller |
 |---|---|---|
-| 1 | `taking a photo` | F43, F44, F46, F47, F51 |
-| 2 | `taking another photo` | F45, F49 |
-| 3 | `layout` | F48, F50 |
+| 1 | `home page` | F52, F53, F57 |
+| 2 | `menu` | F54, F56 |
+| 3 | `readability` | F55 |
+| 4 | `removed addresses` | F58 |
+| 5 | menü testleri | F9, F10 (menü üç sayfa) |
 
-**Tur sınırı:** 3 grup + 3 = **6 tur**.
+**Tur sınırı:** 5 grup + 3 = **8 tur**.
 
 ## Turlar
 
 | Tur | Test grubu | Değişiklik | Sonuç |
 |---|---|---|---|
-| 1 | `taking a photo` | `Scan.tsx`: tek dosya alanını kullanan kamera düğmesi (yalnızca `pointer: coarse`), dokunmatikte `Choose…` link görünümünde, kamerayla başlayan kontrolden sonra odak | `taking a photo` geçti, diğer iki grup da geçti. `test:e2e` 93/93 (port 5199, geçici ayar), `npm test` 134/134, build ve lint geçti |
+| 1 | `removed addresses` (F58) | Kaldırılan sayfalar ve Open Food Facts yönlendirmeleri silindi, menü üç sayfa, tanınmayan adres ana sayfaya, README ve CLAUDE.md güncellendi | `npm test` 134/134, build ve lint geçti, ekran 93/106: F9, F10 geçti, F1-F51 bozulmadı. 13 ana sayfa testi yeni metni bekliyor. Başlık geçici değiştirilince F54, F56, F58 geçti (sonra geri alındı) |
+| 2 | `home page` (F52, F53, F57), `readability` (F55) | Ana sayfa spec'teki metin ve düzenle yeniden yazıldı (tek düğme, düz numaralı liste, daireler kaldırıldı), yasal not 14 piksel ve daha koyu | `npm test` 134/134, build ve lint geçti, ekran 106/106 (`menu` ve `removed addresses` dahil) |
 
 ## Kararlar
 
-- **Etiket adı:** önceki etiketler gibi issue numarasını taşır (`loop-start-17`).
-- **`Try again` sonrası odak:** tekrar deneme yeni bir başlangıç sayılır. Kontrol önce kamerayla başlamış olsa bile
-  odak 1.4'teki kurala uyar (F34).
-- **Port:** 5174'te 28 Aralık'tan kalma bir `vite` süreci var, durdurulmadı. Ekran testleri aynı ayarlarla başka portta
+- **Port:** 5174'te 28 Aralık'tan kalma bir `vite` süreci var, durdurulmadı. Ekran testleri aynı ayarlarla 5199 portunda
   çalışır (geçici, git'e girmeyen ayar dosyası).
-- **`capture` ne zaman silinir:** `click()`'ten hemen sonra değil (telefon değeri seçici açılırken, sonradan okuyabilir).
-  Kullanıcı dosya alanının kendisini kullanmaya başladığında, seçici açılmadan önce silinir (`label` üzerinde
-  `pointerdown`, `keydown`, `click`). Kamera düğmesinin kendi `click()` çağrısı bundan hariç tutulur. Kameradan sonra
-  öznitelik o ana kadar alanda durur.
-- **Review:** "Düzeltilmeli" bulgu yok. İki doküman önerisi (2.2'nin tarafı, tasarımdaki story listesi) düzeltildi, üç kod
-  önerisi pull request metnine yazıldı.
+- **Yönlendirme:** eski adresin yerine geçer (`replace`), yoksa geri tuşu kullanıcıyı yeniden ana sayfaya atar.
+- **14 piksel kuralı:** F55'teki gibi ana içerik ve yasal not için geçerlidir. Menünün yazı boyutu değişmez, menü 2.3'te
+  yeniden tasarlanır.
+- **Review:** "Düzeltilmeli" bulgu yok. İki doküman önerisi (tasarımda 2.3, README'de Zod) düzeltildi, kalanlar pull request
+  metnine yazıldı.

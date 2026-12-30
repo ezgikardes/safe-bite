@@ -1,11 +1,9 @@
 import { NavLink } from "react-router-dom";
-import { Home, Search, Heart, AlertTriangle, ScanLine } from "lucide-react";
+import { Home, AlertTriangle, ScanLine } from "lucide-react";
 
 const navItems = [
   { to: "/", label: "Home", icon: Home, end: true },
   { to: "/scan", label: "Scan", icon: ScanLine, end: false },
-  { to: "/search", label: "Search", icon: Search, end: false },
-  { to: "/my-favorite-products", label: "Favorites", icon: Heart, end: false },
   { to: "/my-triggers", label: "My Triggers", icon: AlertTriangle, end: false },
 ];
 
@@ -41,7 +39,7 @@ export default function Sidebar() {
       </aside>
 
       {/* Phone screens: the same pages in a fixed bottom menu. */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
         {navItems.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}

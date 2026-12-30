@@ -193,7 +193,7 @@ Yayından önce iki sınır konur, ikisi de kod gerektirmez:
 | 2. adım: gerçek etiket, Mistral | Story 1.1, adım b |
 | 3. adım: fotoğraf ve sonuç ekranı | Story 1.1 adım c, 1.2-1.6 |
 | 4. adım: temizlik | Barkod 1.1'de, diğer eski sayfalar 2.1'de, Netlify 2.2'de |
-| 5. adım: sınırlar ve yayın | Story 2.2 |
+| 5. adım: sınırlar ve yayın | Story 2.2 (öncesinde yeni görünüm: Story 2.3) |
 
 ## `docs/loop-spec.md` ile ilişkisi
 
@@ -207,4 +207,4 @@ Birinci adımda geçerli olan kurallar:
 
 ## Uygulayana bırakılanlar
 
-Yapay zekâ talimatının metni ve ekranın ince görsel ayrıntıları (mevcut stil korunur).
+Yapay zekâ talimatının metni ve ekranın ince görsel ayrıntıları (mevcut stil korunur, yeni görünüm 2.3'te gelir).

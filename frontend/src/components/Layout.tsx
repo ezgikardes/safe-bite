@@ -11,7 +11,7 @@ export default function Layout() {
           <Outlet />
         </main>
         <footer className="border-t border-border bg-surface px-6 py-4">
-          <p className="text-xs text-text-muted leading-relaxed">
+          <p className="text-sm text-text-secondary leading-relaxed">
             SafeBites is a self-tracking tool and is not a substitute for
             professional medical advice, diagnosis, or treatment. Always consult
             a qualified healthcare provider or registered dietitian about your

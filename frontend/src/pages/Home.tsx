@@ -1,89 +1,29 @@
-
-import { Fragment } from "react";
 import { Link } from "react-router-dom";
-import {
-  ScanLine,
-  AlertTriangle,
-  ShieldCheck,
-  Heart,
-} from "lucide-react";
 
-const steps = [
-  {
-    icon: AlertTriangle,
-    title: "Set your triggers",
-    description: "Add the ingredients you want to avoid.",
-  },
-  {
-    icon: ScanLine,
-    title: "Scan or search",
-    description: "Use the camera or search any product.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "See if it's safe",
-    description: "Get an instant safe or risky badge.",
-  },
-  {
-    icon: Heart,
-    title: "Save your favorites",
-    description: "Build your trusted list for quick access.",
-  },
-];
+const steps = ["Add your triggers", "Take a photo of the label", "See what's in it"];
 
 export default function Home() {
   return (
     <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-2xl bg-primary px-10 py-12 text-white">
-        <div className="relative z-10">
-          <div className="pr-64">
-            <h1 className="text-3xl font-bold leading-tight">
-              Can I eat this?
-            </h1>
-            <p className="mt-3 text-base text-white/80">
-              Reflux and gastritis turn every meal into a guessing game. Scan or
-              search any product to see if it's safe for you.
-            </p>
-            <div className="mt-6 flex items-center gap-4">
-              <Link
-                to="/scan"
-                className="flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-primary hover:bg-white/90 transition-colors">
-                <ScanLine className="size-4" />
-                Start Scanning
-              </Link>
-              <Link
-                to="/search"
-                className="text-sm text-white/80 hover:text-white transition-colors">
-                Or search →
-              </Link>
-            </div>
-          </div>
-        </div>
-        <div className="absolute -right-12 -top-12 size-80 rounded-full bg-white/5" />
-        <div className="absolute right-24 -bottom-16 size-64 rounded-full bg-white/5" />
-        <div className="absolute right-4 top-4 size-40 rounded-full bg-white/5" />
+      <div className="rounded-2xl bg-primary px-6 py-8 text-white md:px-10 md:py-12">
+        <h1 className="text-3xl font-bold leading-tight">Is my trigger in this?</h1>
+        <p className="mt-3 max-w-md text-base">
+          Take a photo of an ingredients label and see which of your reflux or gastritis triggers are in it.
+        </p>
+        <Link
+          to="/scan"
+          className="mt-6 inline-block rounded-lg bg-white px-5 py-3 text-sm font-semibold text-primary transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+          Check a label
+        </Link>
       </div>
 
       <div>
-        <h2 className="mb-4 text-base font-semibold text-text">How it works</h2>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-stretch lg:gap-0">
-          {steps.map(({ icon: Icon, title, description }, index) => (
-            <Fragment key={title}>
-              <div className="flex-1 rounded-2xl border border-border bg-surface p-4 shadow-card">
-                <div className="mb-3 w-fit rounded-full bg-primary-light p-2">
-                  <Icon className="size-4 text-primary" />
-                </div>
-                <p className="text-sm font-semibold text-text">{title}</p>
-                <p className="mt-1 text-xs text-text-secondary">
-                  {description}
-                </p>
-              </div>
-              {index < steps.length - 1 && (
-                <div className="hidden h-px w-6 self-center bg-border lg:block" />
-              )}
-            </Fragment>
+        <h2 className="mb-3 text-base font-semibold text-text">How it works</h2>
+        <ol className="list-inside list-decimal space-y-2 text-base text-text">
+          {steps.map((step) => (
+            <li key={step}>{step}</li>
           ))}
-        </div>
+        </ol>
       </div>
     </div>
   );
