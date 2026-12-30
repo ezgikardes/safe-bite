@@ -28,9 +28,10 @@ Kullanıcı markette telefonuyla etiketin fotoğrafını çeker ve her trigger'�
 | 1.6 Kullanıcı etiketin fotoğrafını telefonunun kamerasıyla çeker | FE | #17 | tamamlandı (#18) |
 | **F2 · Markette kullan** | | | |
 | 2.1 Ziyaretçi ana sayfadan doğrudan etiket kontrolüne geçer | FE | #6 | |
+| 2.3 Kullanıcı bütün sayfalarda uygulamaya özgü, tutarlı bir görünüm görür | FE | #20 | |
 | 2.2 Kullanıcı markette telefonuyla fotoğraf çeker ve sonucu görür | Deploy | #7 | |
 
-Story'ler bu sırayla yapılır.
+Story'ler bu sırayla yapılır. 2.3 sonradan eklendiği için numarası 2.2'den büyüktür, ama yayından önce yapılır.
 
 ---
 
@@ -211,10 +212,33 @@ burada kaldırılır. README ve CLAUDE.md güncellenir.
 - [ ] Testler, build ve lint geçer.
 
 **Kapsam dışı**
-Yeni logo veya yeni tasarım.
+Yeni logo. Yeni tasarım (2.3).
 
 **Bağımlılıklar**
 1.1
+
+## 2.3 Kullanıcı bütün sayfalarda uygulamaya özgü, tutarlı bir görünüm görür
+
+**Neden**
+Bugünkü görünüm hazır şablonlara benziyor. Uygulama yayınlanmadan önce kendine özgü ve bütün sayfalarda tutarlı görünmeli.
+
+**Kapsam**
+BE: yok.
+FE: Home, Scan, My Triggers ve menü için ortak renkler, yazı tipi ve düzen. Hallmark ile koddan önce görsel taslaklar
+hazırlanır, kullanıcı birini seçer.
+
+**Kabul kriterleri**
+- [ ] Home, Scan ve My Triggers sayfalarında seçtiğim taslağın görünümünü görürüm.
+- [ ] Telefonda bütün yazılar rahat okunur ve hiçbir sayfa yana kaymaz.
+- [ ] `Found`, `Possible` ve `Not found` sonuçlarını renge bakmadan da ayırt ederim.
+- [ ] Etiket kontrolü ve trigger ekleme bugünkü gibi çalışır.
+- [ ] Testler, build ve lint geçer.
+
+**Kapsam dışı**
+Yeni logo, yeni özellik, karanlık mod.
+
+**Bağımlılıklar**
+2.1
 
 ## 2.2 Kullanıcı markette telefonuyla fotoğraf çeker ve sonucu görür
 
@@ -237,7 +261,7 @@ ayarları kaldırılır, `backend-v2` `main`'e merge edilir. Hesapları, anahtar
 Telefona yüklenen uygulama, kişi başı günlük kota.
 
 **Bağımlılıklar**
-1.3, 1.4, 1.6, 2.1
+1.3, 1.4, 1.6, 2.1, 2.3
 
 ---
 

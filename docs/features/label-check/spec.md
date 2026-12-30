@@ -692,7 +692,7 @@ sahte, F10 dışında telefon boyutunda Chromium). Test fotoğrafları testin i�
 | F6 | Fotoğraf hazırlanır (3 örnek) | EXIF yönü 6 olan 2000×1000 JPEG; 400×300 JPEG; 400×300 PNG | Giden fotoğraf EXIF'siz JPEG. Sırayla 770×1540 ve içeriği dik; 400×300; 400×300 |
 | F7 | Dosya fotoğraf değil | Adı `label.jpg` olan bir metin dosyası seçilir | Mesaj görünür, istek hiç gitmez |
 | F8 | Özet (3 örnek) | Cevap: iki `found`; yalnızca bir `possible` ve bir `not_found`; hepsi `not_found` | Sırayla `2 triggers found`; `1 possible trigger`; `No triggers found`. Üçüncüde `Watch out` başlığı yok |
-| F9 | Telefonda menü | Telefon boyutunda `/scan` açılır, sonuç gösterilir, sonra menüden `My Triggers` seçilir | Menü ekranın altında, beş sayfa da görünür. Sayfa yana kaymaz, en alta inince son yazı menünün üstünde kalır. My Triggers açılır |
+| F9 | Telefonda menü | Telefon boyutunda `/scan` açılır, sonuç gösterilir, sonra menüden `My Triggers` seçilir | Menü ekranın altında, üç sayfa da görünür. Sayfa yana kaymaz, en alta inince son yazı menünün üstünde kalır. My Triggers açılır |
 | F10 | Bilgisayarda menü | 1280 piksel genişlikte `/scan` açılır | Menü solda, alttaki menü görünmez |
 
 F1, F2, F4 (`unreadable`) ve F5 (beklerken) ekran görüntüsü kaydeder.
